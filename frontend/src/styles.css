@@ -1,0 +1,201 @@
+body {
+  font-family: 'Inter', Arial, sans-serif;
+  background: #ccbbeb; /* gris-lila suave */
+  margin: 0;
+  padding: 20px;
+  color: #1f2937;
+}
+
+.container {
+  max-width: 1100px;
+  margin: 0 auto;
+  background: #e9e7eb;
+  padding: 24px;
+  border-radius: 12px;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.08);
+}
+
+/* Inputs y selects */
+input,
+textarea,
+select {
+  width: 100%;
+  padding: 10px 12px;
+  margin-top: 8px;
+  border-radius: 8px;
+  border: 1px solid #ddd;
+  background: #fafafa;
+  transition: border 0.3s, box-shadow 0.3s;
+}
+
+input:focus,
+textarea:focus,
+select:focus {
+  border: 1px solid #9333ea; /* morado */
+  box-shadow: 0 0 0 3px rgba(147, 51, 234, 0.2);
+  outline: none;
+}
+
+/* Botones */
+button {
+  padding: 10px 16px;
+  background: #6b21a8; /* morado fuerte */
+  color: #fff;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+  margin-top: 10px;
+  font-weight: 600;
+  transition: background 0.3s, transform 0.1s;
+}
+
+button:hover {
+  background: #9333ea;
+}
+
+button:active {
+  transform: scale(0.97);
+}
+
+/* Tablas */
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 16px;
+  background: #fff;
+  border-radius: 8px;
+  overflow: hidden;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+}
+
+.table th,
+.table td {
+  border: 1px solid #f0f0f0;
+  padding: 12px;
+  text-align: left;
+}
+
+.table th {
+  background: #f9f5ff; /* morado muy suave */
+  color: #6b21a8;
+  font-weight: 600;
+}
+
+.table tr:nth-child(even) {
+  background: #fafafa;
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+  .container {
+    padding: 16px;
+  }
+
+  .table th,
+  .table td {
+    padding: 8px;
+    font-size: 14px;
+  }
+
+  button {
+    width: 100%;
+  }
+}
+
+/*Login*/
+
+/* Estilos para el formulario de Login */
+.login-container {
+  width: auto; /* Cambiar de max-width a width: auto para ajustarse al contenido */
+  margin: 0 auto;
+  background: #fff; /* Fondo blanco para resaltar */
+  padding: 24px;
+  border-radius: 12px;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.08);
+  max-width: 450px; /* Se le asigna un máximo de 450px, para que no se agrande demasiado */
+  width: 100%; /* Asegurando que ocupe el 100% hasta ese máximo */
+}
+
+/* Estilo del encabezado del formulario */
+.login-container h2 {
+  text-align: center;
+  font-size: 1.8rem;
+  color: #6b21a8; /* Color morado oscuro */
+  margin-bottom: 16px;
+}
+
+/* Ajustes para el formulario de Login */
+.login-form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.login-form label {
+  font-weight: 600;
+  color: #333;
+  margin-bottom: 6px;
+  font-size: 0.95rem;
+}
+
+/* Estilos de los inputs del formulario */
+.login-form input {
+  width: 100%;
+  padding: 12px;
+  border-radius: 8px;
+  border: 1px solid #ddd;
+  background: #fafafa;
+  transition: border 0.3s, box-shadow 0.3s;
+  font-size: 1rem;
+}
+
+.login-form input:focus {
+  border-color: #9333ea; /* Morado en el borde cuando está en foco */
+  box-shadow: 0 0 0 3px rgba(147, 51, 234, 0.2);
+  outline: none;
+}
+
+/* Estilos para el mensaje de error */
+.login-form .error-message {
+  color: crimson;
+  margin-bottom: 12px;
+  font-size: 0.9rem;
+}
+
+/* Estilo del botón de submit */
+.login-form button {
+  padding: 12px 16px;
+  background: #6b21a8; /* Morado */
+  color: #fff;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+  font-weight: 600;
+  transition: background 0.3s;
+  font-size: 1rem;
+  margin-top: 12px;
+}
+
+.login-form button:hover {
+  background: #9333ea;
+}
+
+.login-form button:active {
+  transform: scale(0.98); /* Efecto de presión al hacer clic */
+}
+
+/* Ajustes en dispositivos móviles */
+@media (max-width: 768px) {
+  .login-container {
+    padding: 16px;
+    width: 90%; /* Asegurarse de que ocupe el 90% del ancho en pantallas más pequeñas */
+  }
+
+  .login-container h2 {
+    font-size: 1.6rem; /* Reducir tamaño del título */
+  }
+
+  .login-form button {
+    width: 100%; /* Asegurarse de que el botón ocupe todo el ancho */
+  }
+}

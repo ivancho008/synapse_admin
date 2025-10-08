@@ -7,12 +7,30 @@ export default function Register() {
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [password2, setPassword2] = useState('');
   const [err, setErr] = useState('');
   const nav = useNavigate();
 
   const handle = async (e) => {
     e.preventDefault();
     setErr('');
+    // Validaciones front-end
+    if (!name || name.length < 2) {
+      setErr('El nombre debe tener al menos 2 caracteres');
+      return;
+    }
+    if (!email || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) {
+      setErr('Por favor ingresa un correo válido');
+      return;
+    }
+    if (!password || password.length < 6) {
+      setErr('La contraseña debe tener al menos 6 caracteres');
+      return;
+    }
+    if (password !== password2) {
+      setErr('Las contraseñas no coinciden');
+      return;
+    }
     
     try {
       await api.post(cfg.paths.register, { name, email, password });
@@ -50,6 +68,14 @@ export default function Register() {
           type="password" 
           value={password} 
           onChange={(e) => setPassword(e.target.value)} 
+          required 
+        />
+
+        <label>Confirmar Contraseña</label>
+        <input 
+          type="password" 
+          value={password2} 
+          onChange={(e) => setPassword2(e.target.value)} 
           required 
         />
         

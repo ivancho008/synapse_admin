@@ -13,6 +13,15 @@ export default function Login() {
   const handle = async (e) => {
     e.preventDefault();
     setErr('');
+    // Validaciones front-end
+    if (!email || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) {
+      setErr('Por favor ingresa un correo válido');
+      return;
+    }
+    if (!password || password.length < 6) {
+      setErr('La contraseña debe tener al menos 6 caracteres');
+      return;
+    }
     
     try {
       const res = await api.post(cfg.paths.login, { email, password });
@@ -27,6 +36,14 @@ export default function Login() {
       }
 
       saveToken(token);
+      // set axios default header immediately to avoid race condition with interceptor
+      try {
+        const api = require('../services/api').default;
+        api.defaults.headers.common['Authorization'] = `Bearer ${token}`;
+      } catch (err) {
+        // ignore if module resolution fails in some environments
+        console.warn('Could not set api default Authorization header:', err);
+      }
       if (usuario) saveUsuario(usuario);
       nav('/');
     } catch (error) {

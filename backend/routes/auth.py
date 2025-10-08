@@ -1,5 +1,5 @@
 from flask import Blueprint, request, jsonify
-from ..app import db
+from ..extensions import db
 from ..models.usuario import Usuario
 from flask_jwt_extended import create_access_token
 from datetime import timedelta

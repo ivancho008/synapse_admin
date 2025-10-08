@@ -2,7 +2,7 @@ body {
   font-family: 'Inter', Arial, sans-serif;
   background: #ccbbeb; /* gris-lila suave */
   margin: 0;
-  padding: 20px;
+  padding: 0; /* remove global padding so full-bleed pages can reach the edges */
   color: #1f2937;
 }
 
@@ -10,10 +10,51 @@ body {
   max-width: 1100px;
   margin: 0 auto;
   background: #e9e7eb;
-  padding: 24px;
+  padding: 24px; /* keep page padding here */
   border-radius: 12px;
   box-shadow: 0 8px 20px rgba(0, 0, 0, 0.08);
 }
+
+/* When a page wants to be full width (Home), use container-full */
+.container.container-full {
+  max-width: none;
+  margin: 0; /* let the content span from left (after sidebar) to right */
+  background: transparent;
+  padding: 0;
+  border-radius: 0;
+  box-shadow: none;
+  width: 100%;
+}
+
+/* Inner content helper: keeps readable line-length but doesn't box the whole page */
+.content-inner {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 0 1.5rem;
+  box-sizing: border-box;
+}
+
+/* Auth modal */
+.auth-modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.4);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 2000;
+}
+.auth-modal {
+  background: white;
+  width: 420px;
+  max-width: calc(100% - 32px);
+  border-radius: 12px;
+  box-shadow: 0 20px 60px rgba(0,0,0,0.35);
+  position: relative;
+  overflow: hidden;
+}
+.auth-modal-close { position: absolute; right: 12px; top: 8px; border: none; background: transparent; font-size: 22px; cursor: pointer; }
+.auth-modal-content { padding: 24px; }
 
 /* Inputs y selects */
 input,
@@ -198,4 +239,123 @@ button:active {
   .login-form button {
     width: 100%; /* Asegurarse de que el botón ocupe todo el ancho */
   }
+}
+
+/* Navbar y hero estilos adicionales */
+.app-navbar {
+  width: 100%;
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  background: transparent;
+  padding: 18px 24px;
+}
+.app-navbar .nav-inner {
+  max-width: 1200px;
+  margin: 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.nav-brand a { 
+  text-decoration: none;
+  font-weight: 800;
+  color: #6b21a8;
+  font-size: 1.25rem;
+}
+.nav-right { display:flex; align-items:center; gap:1rem; }
+.nav-links { list-style:none; display:flex; gap:1rem; margin:0; padding:0; }
+.nav-links a { text-decoration:none; color:#374151; font-weight:600; }
+.nav-actions { display:flex; gap:0.5rem; }
+.btn { padding:8px 14px; border-radius:9999px; text-decoration:none; display:inline-block; }
+.btn.ghost { background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.12); color: #fff; }
+.btn.primary { background: #7c3aed; color: white; }
+
+/* Hero similar a la imagen: gradiente grande */
+.homepage-root .homepage-hero-fullbleed.hero-section {
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  color: white;
+  padding: 6rem 0;
+}
+.homepage-root .hero-inner { max-width: 1200px; margin: 0 auto; padding: 0 1.5rem; }
+.hero-grid { display:flex; gap:2rem; align-items:center; justify-content:space-between; }
+.hero-text { flex:1; }
+.hero-visual { width:320px; height:220px; border-radius:12px; background: rgba(255,255,255,0.05); display:flex; align-items:center; justify-content:center; }
+.hero-ctas .btn-hero { margin-right:0.75rem; padding: 0.75rem 1.25rem; border-radius:999px; border:none; cursor:pointer; }
+.btn-hero.primary { background: #ff7a59; color:white; }
+.btn-hero.ghost { background: transparent; color: white; border: 1px solid rgba(255,255,255,0.18); }
+
+@media (max-width: 900px) {
+  .hero-grid { flex-direction: column-reverse; text-align:center; }
+  .hero-visual { width: 240px; height:160px; margin-bottom: 1.5rem; }
+  .nav-links { display:none; }
+}
+
+/* Ajustes para dejar espacio al sidebar */
+.main-with-sidebar { margin-left: 220px; transition: margin 0.2s ease; }
+
+@media (max-width: 900px) {
+  .main-with-sidebar { margin-left: 0; }
+}
+
+/* Full viewport layout and content frame */
+html, body, #root {
+  height: 100%;
+}
+.main-with-sidebar { min-height: 100vh; background: #efe9f8; padding: 0; box-sizing: border-box; }
+.content-frame {
+  /* Transparent frame: let sections inside occupy full width of content area */
+  width: 100%;
+  margin: 0;
+  background: transparent;
+  border-radius: 0;
+  box-shadow: none;
+  overflow: visible;
+}
+
+/* Hero visual improvements */
+.homepage-hero-fullbleed.hero-section { padding: 0; }
+.content-frame .homepage-hero-fullbleed { border-radius: 0; width: 100%; }
+.hero-inner { padding: 3.25rem 3rem; max-width: none; }
+.homepage-hero-fullbleed.hero-section { box-shadow: none; }
+
+/* Make hero area span the entire content width and provide inner container for text */
+.homepage-hero-fullbleed .hero-inner { max-width: none; padding-left: 64px; padding-right: 64px; }
+.hero-text { max-width: 720px; }
+.hero-grid { gap: 3rem; }
+.hero-text h1 { font-size: 2rem; margin-bottom: 0.5rem; }
+.hero-text p { color: rgba(255,255,255,0.92); }
+.hero-visual { background: linear-gradient(180deg, rgba(255,255,255,0.03), rgba(255,255,255,0.02)); width: 360px; height: 220px; border-radius: 12px; box-shadow: inset 0 0 40px rgba(255,255,255,0.02); }
+
+.homepage-hero-fullbleed { min-height: 320px; display:flex; align-items:center; }
+.hero-ctas .btn-hero { padding: 0.65rem 1.1rem; border-radius: 999px; font-weight:700; margin-right:0.6rem; }
+.btn-hero.primary { background: linear-gradient(135deg,#ff7a59,#ff8e8e); color:white; border:none; }
+.btn-hero.ghost { background: transparent; color: white; border: 1px solid rgba(255,255,255,0.18); }
+
+/* Ajustes para cards dentro del contenido */
+.feature-card h3 { color: #111827; }
+.feature-card p { color: #6b7280; }
+
+/* Validation helpers */
+.error-message { background: #fee2e2; color: #991b1b; padding: 8px 12px; border-radius: 8px; margin-bottom: 12px; }
+.input-error { border-color: #f87171; }
+
+/* Make hero background larger and diagonal stripes subtle */
+.homepage-hero-fullbleed.hero-section { background-image: linear-gradient(135deg, rgba(102,126,234,0.95), rgba(118,75,162,0.95)); background-size: cover; }
+.homepage-hero-fullbleed .hero-inner { display:flex; align-items:center; justify-content:space-between; }
+.hero-visual { opacity: 0.85; }
+/* tighten hero inner spacing so it sits closer to the left edge of the content area */
+.homepage-hero-fullbleed .hero-inner { padding-left: 32px; padding-right: 32px; }
+
+/* Cards spacing */
+.content-frame section { padding: 48px 0; }
+.content-frame .container { padding: 0 1.5rem; }
+
+/* Improve feature cards */
+.content-frame .feature-card { background: white; padding: 2rem; border-radius: 12px; box-shadow: 0 6px 18px rgba(15,15,20,0.04); }
+
+@media (max-width: 900px) {
+  .content-frame { margin: 0; border-radius: 0; box-shadow: none; }
+  .sidebar { position: fixed; width: 100%; height: 70px; bottom: auto; left: 0; right:0; display:flex; flex-direction:row; align-items:center; padding:0.5rem 1rem; }
+  .main-with-sidebar { margin-left: 0; }
 }

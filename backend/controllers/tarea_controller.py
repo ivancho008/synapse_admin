@@ -1,12 +1,12 @@
 from datetime import datetime
 from ..models.tarea import Tarea
-from ..app import db
+from ..models import db
 
 # Crear una nueva tarea
 def crear_tarea(data):
     try:
         tarea = Tarea(
-            id_usuario =data['id_usuario '],
+            id_usuario = data['id_usuario'],
             titulo=data['titulo'],
             descripcion=data.get('descripcion', ''),
             estado=data['estado'],

@@ -1,0 +1,7 @@
+register 400 {"error":"user exists"}
+
+login 200 {"access_token":"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJmcmVzaCI6ZmFsc2UsImlhdCI6MTc1OTk2MjUwMCwianRpIjoiOTA2NDJiMmYtZDQ3Zi00NmQ1LWI4ZDktZDI2MjEwOTYyMDkxIiwidHlwZSI6ImFjY2VzcyIsInN1YiI6Ijg0YzNlNTc5LTkzZDQtNGI5MS04MDhmLTQ1ZWNkMTgzMTJlZCIsIm5iZiI6MTc1OTk2MjUwMCwiZXhwIjoxNzYwNTY3MzAwfQ.Ck7SHWLKBWeTsvXuSQzVezAU247pr9Ks8QVo_O0S71w","usuario":{"Username":"test","activo":true,"correo":"test@example.com","fecha_registro":"2025-10-08T22:27:52","id_usuario":"84c3e579-93d4-4b91-808f-45ecd18312ed","rol_id":2}}
+
+estadisticas 200 {"completadas":0,"en_espera":0,"en_progreso":0,"hoy":0,"pendientes":0,"por_prioridad":{"alta":0,"baja":0,"media":0},"total":0,"vencidas":0}
+
+Presione una tecla para continuar . . . 

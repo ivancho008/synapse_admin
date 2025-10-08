@@ -1,5 +1,17 @@
 import axios from 'axios';
 import cfg from './config';
+import { getToken } from './auth';
+
 const api = axios.create({ baseURL: cfg.apiBase, timeout:12000 });
-api.interceptors.request.use((config)=>{ const token = localStorage.getItem('synapse_token'); if(token){ config.headers = config.headers || {}; config.headers.Authorization = `Bearer ${token}` } return config });
+
+// Use getToken() helper so token access is centralized and avoid issues with timing
+api.interceptors.request.use((config) => {
+	const token = getToken();
+	if (token) {
+		config.headers = config.headers || {};
+		config.headers.Authorization = `Bearer ${token}`;
+	}
+	return config;
+});
+
 export default api;

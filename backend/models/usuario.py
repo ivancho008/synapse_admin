@@ -23,12 +23,25 @@ class Usuario(db.Model):
         return check_password_hash(self.password_hash, password)
 
     def to_dict(self):
+        # Safely serialize fecha_registro which may be None on some rows
+        fecha = None
+        try:
+            fecha = self.fecha_registro.isoformat() if self.fecha_registro else None
+        except Exception:
+            # If anything goes wrong while serializing, log and fallback to None
+            try:
+                from flask import current_app
+                current_app.logger.exception('Error serializing fecha_registro for Usuario id=%s', self.id_usuario)
+            except Exception:
+                pass
+            fecha = None
+
         return {
             'id_usuario': self.id_usuario,
             'Username': self.Username,
             'correo': self.correo,
             'activo': self.activo,
-            'fecha_registro': self.fecha_registro.isoformat(),
+            'fecha_registro': fecha,
             'rol_id': self.rol_id
         }
 

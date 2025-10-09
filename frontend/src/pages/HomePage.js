@@ -1,6 +1,5 @@
 import React, { useEffect, useState } from 'react';
 import { Clock, Leaf, CheckCircle, Star, Users, User, Target, TrendingUp } from 'lucide-react';
-import Footer from '../components/Footer';
 import Navbar from '../components/Navbar';
 import api from '../services/api';
 
@@ -146,19 +145,19 @@ export default function HomePage({ user, onAuthClick }) {
         </div>
       </section>
 
-      <section style={{ padding: '4rem 1rem', background: 'white' }}>
+  <section style={{ padding: '4rem 1rem', background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)', color: 'white' }}>
         <div className="content-inner">
-          <h2 style={{ fontSize: 'clamp(1.875rem, 4vw, 2.25rem)', fontWeight: '700', marginBottom: '3rem', color: '#1f2937', textAlign: 'center' }}>Técnicas Disponibles</h2>
+          <h2 style={{ fontSize: 'clamp(1.875rem, 4vw, 2.25rem)', fontWeight: '700', marginBottom: '3rem', color: 'white', textAlign: 'center' }}>Técnicas Disponibles</h2>
 
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '2rem' }}>
             {tecnicas.map((tecnica) => {
               const { Icon } = tecnica;
               return (
-                <div key={tecnica.id} style={{ background: 'white', padding: '2rem', borderRadius: '0.5rem', boxShadow: '0 1px 3px rgba(0,0,0,0.1)', display: 'flex', flexDirection: 'column', alignItems: 'center', transition: 'all 0.3s ease' }}>
-                  <div style={{ marginBottom: '1rem' }}><Icon size={40} color={tecnica.color} /></div>
-                  <h3 style={{ fontSize: '1.25rem', fontWeight: '600', marginBottom: '0.5rem', color: '#1f2937' }}>{tecnica.nombre}</h3>
-                  <p style={{ color: '#6b7280', marginBottom: '1rem', textAlign: 'center', lineHeight: '1.5', flexGrow: 1 }}>{tecnica.descripcion}</p>
-                  <button onClick={() => handleTecnicaClick(tecnica.ruta)} style={{ background: '#3b82f6', color: 'white', fontWeight: '600', padding: '0.5rem 1.5rem', borderRadius: '9999px', border: 'none', cursor: 'pointer', transition: 'all 0.3s ease' }} onMouseOver={(e) => { e.currentTarget.style.background = '#2563eb'; e.currentTarget.style.transform = 'scale(1.05)'; }} onMouseOut={(e) => { e.currentTarget.style.background = '#3b82f6'; e.currentTarget.style.transform = 'scale(1)'; }}>Ir a {tecnica.nombre}</button>
+                <div key={tecnica.id} className="tech-card">
+                  <div className="tech-icon" style={{ marginBottom: '1rem' }}><Icon size={40} color={tecnica.color} /></div>
+                  <h3 className="tech-title">{tecnica.nombre}</h3>
+                  <p className="tech-desc">{tecnica.descripcion}</p>
+                  <button className="tech-cta" onClick={() => handleTecnicaClick(tecnica.ruta)}>Ir a {tecnica.nombre}</button>
                 </div>
               );
             })}
@@ -166,54 +165,7 @@ export default function HomePage({ user, onAuthClick }) {
         </div>
       </section>
 
-      <section style={{ padding: '6rem 0', background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)', color: 'white', textAlign: 'center' }}>
-        <div className="content-inner">
-          <h2 style={{ fontSize: 'clamp(1.875rem, 4vw, 2.25rem)', fontWeight: '700', marginBottom: '3rem' }}>Resultados que <span style={{ color: '#ffd700' }}>Inspiran</span></h2>
-
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '2rem' }}>
-            <div>
-              <h3 style={{ fontSize: 'clamp(2.5rem, 5vw, 3rem)', fontWeight: '700', color: '#ffd700', marginBottom: '0.5rem' }}>+127%</h3>
-              <p style={{ fontSize: 'clamp(0.875rem, 2vw, 1rem)', opacity: 0.9 }}>Mejora en concentración</p>
-            </div>
-            <div>
-              <h3 style={{ fontSize: 'clamp(2.5rem, 5vw, 3rem)', fontWeight: '700', color: '#ffd700', marginBottom: '0.5rem' }}>89%</h3>
-              <p style={{ fontSize: 'clamp(0.875rem, 2vw, 1rem)', opacity: 0.9 }}>Reducción del estrés</p>
-            </div>
-            <div>
-              <h3 style={{ fontSize: 'clamp(2.5rem, 5vw, 3rem)', fontWeight: '700', color: '#ffd700', marginBottom: '0.5rem' }}>15k+</h3>
-              <p style={{ fontSize: 'clamp(0.875rem, 2vw, 1rem)', opacity: 0.9 }}>Usuarios activos</p>
-            </div>
-            <div>
-              <h3 style={{ fontSize: 'clamp(2.5rem, 5vw, 3rem)', fontWeight: '700', color: '#ffd700', marginBottom: '0.5rem' }}>4.9 ★</h3>
-              <p style={{ fontSize: 'clamp(0.875rem, 2vw, 1rem)', opacity: 0.9 }}>Valoración promedio</p>
-            </div>
-          </div>
-
-          <div style={{ marginTop: '2rem' }}>
-            {loadingStats ? (
-              <div style={{ color: 'white' }}>Cargando estadísticas...</div>
-            ) : stats ? (
-              <div style={{ color: 'white' }}>
-                <strong>Estadísticas:</strong>
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))', gap: '0.75rem', marginTop: '1rem' }}>
-                  {typeof stats === 'object' && !Array.isArray(stats) ? (
-                    Object.entries(stats).map(([k, v]) => (
-                      <div key={k} style={{ background: 'rgba(255,255,255,0.08)', padding: '0.75rem 1rem', borderRadius: '0.5rem' }}>
-                        <div style={{ fontSize: '0.85rem', opacity: 0.9 }}>{k}</div>
-                        <div style={{ fontSize: '1.25rem', fontWeight: 700 }}>{String(v)}</div>
-                      </div>
-                    ))
-                  ) : (
-                    <pre style={{ whiteSpace: 'pre-wrap', margin: 0 }}>{JSON.stringify(stats, null, 2)}</pre>
-                  )}
-                </div>
-              </div>
-            ) : (
-              <div style={{ color: 'white' }}>Sin estadísticas disponibles</div>
-            )}
-          </div>
-        </div>
-      </section>
+      {/* Sección de estadísticas eliminada por petición del usuario */}
 
       <section style={{ padding: '6rem 0', background: '#1a202c', color: 'white', textAlign: 'center' }}>
         <div style={{ maxWidth: '48rem', margin: '0 auto', padding: '0 1.5rem' }}>
@@ -223,7 +175,7 @@ export default function HomePage({ user, onAuthClick }) {
         </div>
       </section>
 
-          <Footer />
+          
           </div>
         </div>
       </main>

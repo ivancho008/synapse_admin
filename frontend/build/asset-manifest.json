@@ -1,0 +1,14 @@
+{
+  "files": {
+    "main.css": "/static/css/main.6ec06921.css",
+    "main.js": "/static/js/main.47c86ca9.js",
+    "static/media/isotipo.png": "/static/media/isotipo.b64af35eceda984eaff6.png",
+    "index.html": "/index.html",
+    "main.6ec06921.css.map": "/static/css/main.6ec06921.css.map",
+    "main.47c86ca9.js.map": "/static/js/main.47c86ca9.js.map"
+  },
+  "entrypoints": [
+    "static/css/main.6ec06921.css",
+    "static/js/main.47c86ca9.js"
+  ]
+}

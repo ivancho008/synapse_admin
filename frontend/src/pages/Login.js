@@ -3,26 +3,21 @@ import api from '../services/api';
 import cfg from '../services/config';
 import { saveToken, saveUsuario } from '../services/auth';
 import { useNavigate } from 'react-router-dom';
+import { Mail, Lock, Eye } from 'lucide-react';
 
-export default function Login() {
+export default function Login({ onSuccess, onSwitchMode }) {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [err, setErr] = useState('');
+  const [show, setShow] = useState(false);
   const nav = useNavigate();
 
   const handle = async (e) => {
     e.preventDefault();
     setErr('');
-    // Validaciones front-end
-    if (!email || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) {
-      setErr('Por favor ingresa un correo válido');
-      return;
-    }
-    if (!password || password.length < 6) {
-      setErr('La contraseña debe tener al menos 6 caracteres');
-      return;
-    }
-    
+    if (!email || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return setErr('Por favor ingresa un correo válido');
+    if (!password || password.length < 6) return setErr('La contraseña debe tener al menos 6 caracteres');
+
     try {
       const res = await api.post(cfg.paths.login, { email, password });
       const data = res.data || {};
@@ -31,21 +26,14 @@ export default function Login() {
 
       if (!token) {
         setErr('No se encontró access_token en la respuesta');
-        console.error(data);
         return;
       }
 
       saveToken(token);
-      // set axios default header immediately to avoid race condition with interceptor
-      try {
-        const api = require('../services/api').default;
-        api.defaults.headers.common['Authorization'] = `Bearer ${token}`;
-      } catch (err) {
-        // ignore if module resolution fails in some environments
-        console.warn('Could not set api default Authorization header:', err);
-      }
+      try { const apiInstance = require('../services/api').default; apiInstance.defaults.headers.common['Authorization'] = `Bearer ${token}`; } catch {}
       if (usuario) saveUsuario(usuario);
-      nav('/');
+      if (onSuccess) { try { onSuccess('login'); } catch (e) { onSuccess(); } }
+      else nav('/dashboard');
     } catch (error) {
       console.error(error);
       setErr(error.response?.data?.error || error.response?.data || error.message);
@@ -53,29 +41,39 @@ export default function Login() {
   };
 
   return (
-    <div className="login-container">
-      <h2>Login</h2>
-      {err && <div className="error-message">{err}</div>}
-      
-      <form onSubmit={handle} className="login-form">
-        <label>Correo</label>
-        <input 
-          type="email" 
-          value={email} 
-          onChange={(e) => setEmail(e.target.value)} 
-          required 
-        />
-        
-        <label>Contraseña</label>
-        <input 
-          type="password" 
-          value={password} 
-          onChange={(e) => setPassword(e.target.value)} 
-          required 
-        />
-        
-        <button type="submit">Iniciar sesión</button>
+    <div style={{ fontFamily: 'Inter, system-ui, Arial' }}>
+      <div style={{ textAlign: 'center', marginBottom: 10 }}>
+        <h2 style={{ margin: 0, color: '#2b075b' }}>Iniciar Sesión</h2>
+      </div>
+
+      <button className="google-btn" type="button">
+        <span className="google-icon"><img src="/static/IMG/google.svg" alt="google" /></span>
+        <span>Continuar con Google</span>
+      </button>
+
+      <div className="or-sep">o con tu correo</div>
+
+      {err && <div style={{ color: 'crimson', fontSize: 13, marginBottom: 8 }}>{err}</div>}
+
+      <form onSubmit={handle}>
+        <div className="input-wrap" style={{ marginBottom: 10 }}>
+          <span className="input-icon"><Mail size={18} /></span>
+          <input className="auth-input" type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="Correo electrónico" />
+        </div>
+
+        <div className="input-wrap">
+          <span className="input-icon"><Lock size={18} /></span>
+          <input className="auth-input" type={show ? 'text' : 'password'} value={password} onChange={(e) => setPassword(e.target.value)} placeholder="Contraseña" />
+          <button type="button" onClick={() => setShow(!show)} style={{ background: 'transparent', border: 'none', cursor: 'pointer' }}><Eye size={16} /></button>
+        </div>
+
+        <button type="submit" className="submit-btn">Iniciar Sesión</button>
       </form>
+
+      <div className="auth-footer">
+        <span>¿No tienes cuenta? </span>
+        <button className="switch-link" onClick={() => onSwitchMode && onSwitchMode()}>Regístrate aquí</button>
+      </div>
     </div>
   );
 }

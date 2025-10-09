@@ -53,6 +53,19 @@ def create_app():
             else:
                 app.logger.info("%s %s - NO Authorization header present endpoint=%s", request.method, request.path, request.endpoint)
 
+    # Global error handler to ensure JSON responses for server errors
+    @app.errorhandler(Exception)
+    def handle_uncaught_exception(error):
+        # Log full traceback on the server
+        app.logger.exception('Unhandled exception: %s', error)
+        # Return JSON instead of HTML to the client
+        response = jsonify({
+            'error': 'internal_server_error',
+            'message': str(error)
+        })
+        response.status_code = 500
+        return response
+
     @app.route("/")
     def index():
         return {"message":"Synapse backend running"}

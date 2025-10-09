@@ -26,5 +26,6 @@ export function getUsuario() {
 export function logout() {
   localStorage.removeItem('synapse_token');
   localStorage.removeItem('synapse_usuario');
-  window.location.href = '/login';
+  // Redirect to public Home after logout
+  window.location.href = '/';
 }

@@ -1,40 +1,37 @@
 import React, { useState } from 'react';
 import api from '../services/api';
 import cfg from '../services/config';
-import { useNavigate } from 'react-router-dom';
+import { Mail, Lock, User, Eye } from 'lucide-react';
 
-export default function Register() {
+export default function Register({ onSuccess, onSwitchMode }) {
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [password2, setPassword2] = useState('');
   const [err, setErr] = useState('');
-  const nav = useNavigate();
+  const [touched, setTouched] = useState({});
+  const [show, setShow] = useState(false);
+  const [show2, setShow2] = useState(false);
+
+  // derived validation state
+  const validName = name.trim().length >= 2;
+  const validEmail = /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email);
+  const validPassword = password.length >= 6;
+  const passwordsMatch = password === password2 && password2.length > 0;
+  const validations = [validName, validEmail, validPassword, passwordsMatch];
+  const progress = Math.round((validations.filter(Boolean).length / validations.length) * 100);
 
   const handle = async (e) => {
     e.preventDefault();
     setErr('');
-    // Validaciones front-end
-    if (!name || name.length < 2) {
-      setErr('El nombre debe tener al menos 2 caracteres');
-      return;
-    }
-    if (!email || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) {
-      setErr('Por favor ingresa un correo válido');
-      return;
-    }
-    if (!password || password.length < 6) {
-      setErr('La contraseña debe tener al menos 6 caracteres');
-      return;
-    }
-    if (password !== password2) {
-      setErr('Las contraseñas no coinciden');
-      return;
-    }
-    
+    if (!name || name.length < 2) return setErr('El nombre debe tener al menos 2 caracteres');
+    if (!email || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return setErr('Por favor ingresa un correo válido');
+    if (!password || password.length < 6) return setErr('La contraseña debe tener al menos 6 caracteres');
+    if (password !== password2) return setErr('Las contraseñas no coinciden');
+
     try {
       await api.post(cfg.paths.register, { name, email, password });
-      nav('/login');
+      if (onSuccess) onSuccess('register');
     } catch (error) {
       console.error(error);
       setErr(error.response?.data?.error || error.response?.data || error.message);
@@ -43,44 +40,58 @@ export default function Register() {
 
   return (
     <div>
-      <h2>Register</h2>
-      {err && <div style={{ color: 'crimson' }}>{err}</div>}
-      
-      <form onSubmit={handle}>
-        <label>Nombre</label>
-        <input 
-          type="text" 
-          value={name} 
-          onChange={(e) => setName(e.target.value)} 
-          required 
-        />
-        
-        <label>Correo</label>
-        <input 
-          type="email" 
-          value={email} 
-          onChange={(e) => setEmail(e.target.value)} 
-          required 
-        />
-        
-        <label>Contraseña</label>
-        <input 
-          type="password" 
-          value={password} 
-          onChange={(e) => setPassword(e.target.value)} 
-          required 
-        />
+      <div style={{ textAlign: 'center', marginBottom: 10 }}>
+        <h2 style={{ margin: 0, color: '#2b075b' }}>Crear cuenta</h2>
+      </div>
 
-        <label>Confirmar Contraseña</label>
-        <input 
-          type="password" 
-          value={password2} 
-          onChange={(e) => setPassword2(e.target.value)} 
-          required 
-        />
-        
-        <button type="submit">Registrar</button>
+      <button className="google-btn" type="button" style={{ marginBottom: 12 }}>
+        <span className="google-icon"><img src="/static/IMG/google.svg" alt="google" /></span>
+        <span>Continuar con Google</span>
+      </button>
+
+      {err && <div style={{ color: 'crimson', fontSize: 13, marginBottom: 8 }}>{err}</div>}
+
+      <div style={{ marginBottom: 12 }}>
+        <div style={{ height: 8, background: '#eef2ff', borderRadius: 8, overflow: 'hidden' }}>
+          <div style={{ width: `${progress}%`, height: '100%', background: 'linear-gradient(90deg,#7c3aed,#667eea)', transition: 'width 220ms ease' }} />
+        </div>
+        <div style={{ fontSize: 12, color: '#6b7280', marginTop: 6 }}>Progreso: {progress}%</div>
+      </div>
+
+      <form onSubmit={handle}>
+        <div className="input-wrap" onFocus={() => setTouched(t => ({ ...t, name: true }))}>
+          <span className="input-icon"><User size={18} /></span>
+          <input className="auth-input" type="text" value={name} onChange={(e) => setName(e.target.value)} placeholder="Nombre" />
+        </div>
+        {!validName && touched.name && <div style={{ color: '#f43f5e', fontSize: 12, marginTop: 6 }}>El nombre debe tener al menos 2 caracteres</div>}
+
+        <div className="input-wrap" onFocus={() => setTouched(t => ({ ...t, email: true }))}>
+          <span className="input-icon"><Mail size={18} /></span>
+          <input className="auth-input" type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="Correo electrónico" />
+        </div>
+        {!validEmail && touched.email && <div style={{ color: '#f43f5e', fontSize: 12, marginTop: 6 }}>Ingresa un correo válido</div>}
+
+        <div className="input-wrap" onFocus={() => setTouched(t => ({ ...t, password: true }))}>
+          <span className="input-icon"><Lock size={18} /></span>
+          <input className="auth-input" type={show ? 'text' : 'password'} value={password} onChange={(e) => setPassword(e.target.value)} placeholder="Contraseña" />
+          <button type="button" onClick={() => setShow(s => !s)} style={{ background: 'transparent', border: 'none', cursor: 'pointer' }}><Eye size={16} /></button>
+        </div>
+        {!validPassword && touched.password && <div style={{ color: '#f43f5e', fontSize: 12, marginTop: 6 }}>La contraseña debe tener al menos 6 caracteres</div>}
+
+        <div className="input-wrap" onFocus={() => setTouched(t => ({ ...t, password2: true }))}>
+          <span className="input-icon"><Lock size={18} /></span>
+          <input className="auth-input" type={show2 ? 'text' : 'password'} value={password2} onChange={(e) => setPassword2(e.target.value)} placeholder="Confirmar contraseña" />
+          <button type="button" onClick={() => setShow2(s => !s)} style={{ background: 'transparent', border: 'none', cursor: 'pointer' }}><Eye size={16} /></button>
+        </div>
+        {!passwordsMatch && touched.password2 && <div style={{ color: '#f43f5e', fontSize: 12, marginTop: 6 }}>Las contraseñas no coinciden</div>}
+
+        <button type="submit" className="submit-btn" disabled={!(validName && validEmail && validPassword && passwordsMatch)} style={{ opacity: (validName && validEmail && validPassword && passwordsMatch) ? 1 : 0.6, cursor: (validName && validEmail && validPassword && passwordsMatch) ? 'pointer' : 'not-allowed' }}>Registrarse</button>
       </form>
+
+      <div className="auth-footer">
+        <span>¿Ya tienes cuenta? </span>
+        <button className="switch-link" onClick={() => onSwitchMode && onSwitchMode()}>Inicia sesión</button>
+      </div>
     </div>
   );
 }

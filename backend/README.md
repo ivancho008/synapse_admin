@@ -10,7 +10,8 @@ cd "C:\Git Hub\CRUD_TAREAS\backend"
 
 3. Crear entorno virtual e instalar dependencias
 python -m venv venv
-venv\Scripts\activate
+Set-ExecutionPolicy -Scope CurrentUser -ExecutionPolicy RemoteSigned
+.venv\Scripts\activate.ps1
 pip install -r requirements.txt
 
 4. Establecer la variable de entorno DATABASE_URL

@@ -1,11 +1,11 @@
 import React, { useState } from "react";
 import { Link, useLocation } from "react-router-dom";
-import { Home, Target, CheckCircle, User, LogIn, UserPlus } from "lucide-react";
+import { Home, Target, CheckCircle, User, LogIn, UserPlus, Menu, X } from "lucide-react";
 import isotipo from "../static/IMG/isotipo.png";
 
 export default function Navbar({ user, onAuthClick, onLogout }) {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
-  const [expanded, setExpanded] = useState(false); // control hover-expanded state
+  const [expanded, setExpanded] = useState(false); // expand sidebar on hover (desktop)
   const location = useLocation();
 
   const navItems = [
@@ -21,8 +21,8 @@ export default function Navbar({ user, onAuthClick, onLogout }) {
       <aside
         className={`sidebar ${isMenuOpen ? 'open' : ''} ${expanded ? 'expanded' : 'collapsed'}`}
         aria-label="Main navigation"
-        onMouseEnter={() => setExpanded(true)}
-        onMouseLeave={() => setExpanded(false)}
+        onMouseEnter={() => { if (window && window.innerWidth > 900) setExpanded(true); }}
+        onMouseLeave={() => { if (window && window.innerWidth > 900) setExpanded(false); }}
       >
         <div className="sidebar-top">
           <Link to="/" className="nav-logo">
@@ -37,7 +37,7 @@ export default function Navbar({ user, onAuthClick, onLogout }) {
               const isActive = location.pathname === item.path;
               return (
                 <li key={item.path}>
-                  <Link to={item.path} className={`sidebar-link ${isActive ? 'active' : ''}`} aria-current={isActive ? 'page' : undefined}>
+                  <Link to={item.path} className={`sidebar-link ${isActive ? 'active' : ''}`} aria-current={isActive ? 'page' : undefined} onClick={() => setIsMenuOpen(false)}>
                     <span className="link-icon">{item.icon}</span>
                     <span className="link-label">{item.label}</span>
                   </Link>
@@ -71,6 +71,74 @@ export default function Navbar({ user, onAuthClick, onLogout }) {
         </div>
       </aside>
 
+      {/* Hamburger fixed small square in top-right (separate from sidebar to avoid hover expanding the bar) */}
+        <div className="hamburger-wrap" aria-hidden={isMenuOpen ? 'false' : 'true'}>
+        <button
+          className="hamburger-btn"
+          aria-label={isMenuOpen ? 'Cerrar menú' : 'Abrir menú'}
+          aria-expanded={isMenuOpen}
+          onClick={() => setIsMenuOpen(prev => !prev)}
+        >
+          {/* Always show hamburger icon (do not switch to X) */}
+          <Menu size={16} />
+        </button>
+      </div>
+
+      {/* Mobile menu dropdown shown when hamburger is open */}
+      <div className={`mobile-menu ${isMenuOpen ? 'open' : ''}`} aria-hidden={!isMenuOpen}>
+  <div className="mobile-menu-card" role="dialog" aria-modal={isMenuOpen} tabIndex={-1}>
+          <div className="mobile-menu-header">
+            <div />
+            <button className="mobile-close" aria-label="Cerrar menú" onClick={() => setIsMenuOpen(false)}>
+              <X size={18} />
+            </button>
+          </div>
+
+          <nav className="mobile-nav">
+            <ul>
+              {navItems.map(item => (
+                <li key={`mobile-${item.path}`}>
+                  <Link to={item.path} className="mobile-link" onClick={() => setIsMenuOpen(false)}>
+                    <span className="link-icon">{item.icon}</span>
+                    <span className="link-label">{item.label}</span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </nav>
+
+          <div className="mobile-actions">
+            {!user ? (
+              <>
+                <button onClick={() => { onAuthClick('login'); setIsMenuOpen(false); }} className="mobile-action-btn btn-login">
+                  <LogIn size={16} />
+                  <span>Iniciar Sesión</span>
+                </button>
+                <button onClick={() => { onAuthClick('register'); setIsMenuOpen(false); }} className="mobile-action-btn btn-register">
+                  <UserPlus size={16} />
+                  <span>Registrarse</span>
+                </button>
+              </>
+            ) : (
+              <>
+                <Link to="/perfil" className="mobile-action-btn" onClick={() => setIsMenuOpen(false)}>
+                  <User size={16} />
+                  <span>Mi Cuenta</span>
+                </Link>
+                <button onClick={() => { onLogout(); setIsMenuOpen(false); }} className="mobile-action-btn btn-logout">
+                  <User size={16} />
+                  <span>Salir</span>
+                </button>
+              </>
+            )}
+          </div>
+
+          <div className="mobile-footer">
+            <small>Entrena tu concentración, medita con propósito y transforma tu productividad.</small>
+          </div>
+        </div>
+      </div>
+
       <style>{`
         .sidebar {
           position: fixed;
@@ -93,9 +161,15 @@ export default function Navbar({ user, onAuthClick, onLogout }) {
           overflow: visible;
         }
 
+  /* hide hamburger and mobile menu by default (visible only on small screens) */
+  .hamburger-wrap { display: none; }
+  .hamburger-btn { display: none; }
+        .mobile-menu { display: none; }
+
         .sidebar.expanded { width: 220px; padding-left: 1rem; padding-right: 1rem; }
   .sidebar .nav-logo { display:flex; align-items:center; gap:0.65rem; text-decoration:none; }
-  .sidebar .logo-img { width:36px; height:36px; object-fit:cover; border-radius:8px; }
+  .sidebar .logo-img { width:36px; height:36px; object-fit:contain; border-radius:6px; }
+          .sidebar-top { display:flex; align-items:center; justify-content:space-between; position: relative; }
   .sidebar .logo-text { font-weight:800; color: #111827; font-size:0.95rem; }
   /* hide logo text when collapsed */
   .sidebar.collapsed .logo-text { display: none; }
@@ -127,10 +201,50 @@ export default function Navbar({ user, onAuthClick, onLogout }) {
         /* Responsive: collapse sidebar to top bar on small screens */
         @media (max-width: 900px) {
           .sidebar { position: fixed; width: 100%; height: 70px; bottom: auto; left: 0; right:0; display:flex; flex-direction:row; align-items:center; padding:0.5rem 1rem; }
-          .sidebar-menu { flex-direction:row; gap:1rem; margin:0; }
-          .sidebar-bottom { flex-direction:row; gap:0.5rem; margin-left:auto; }
+          .sidebar-menu { flex-direction:row; gap:1rem; margin:0; display: none; }
+          .sidebar-bottom { flex-direction:row; gap:0.5rem; margin-left:auto; display: none; }
           .sidebar .logo-text { display:none; }
           .sidebar .link-label { display:none; }
+
+          /* Disable hover expansion behavior on small screens so navbar doesn't shift left/right */
+          .sidebar { width: 100% !important; }
+          .sidebar.expanded, .sidebar.collapsed { width: 100% !important; }
+          .sidebar .logo-img { width:32px; height:32px; }
+
+          /* Hamburger: small fixed square in the corner. Only this small box responds to hover. */
+       /* ensure the background behind the hamburger is fully transparent by default (no blue/gray box)
+         and only show the purple hover state. Use !important to override build CSS if needed. */
+  /* smaller square so it visually matches the icon size better */
+  .hamburger-wrap { display:flex !important; position: fixed; right: 8px; top: 8px; width:34px; height:34px; align-items:center; justify-content:center; z-index:1101; border-radius:6px; background: transparent !important; box-shadow: none !important; transition: background 160ms ease, transform 120ms ease; }
+  .hamburger-wrap:hover { background: linear-gradient(90deg,#7c3aed,#667eea) !important; transform: scale(1.02); }
+  .hamburger-btn { display:inline-flex !important; background: transparent !important; border: none !important; width:22px; height:22px; align-items:center; justify-content:center; padding:0; cursor:pointer; color: #6b7280 !important; box-shadow: none !important; }
+  .hamburger-btn svg { display:block; }
+  .hamburger-wrap:hover .hamburger-btn { color: #ffffff !important; }
+
+          /* Lower logo slightly and ensure full visibility */
+          .sidebar .logo-img { margin-top:10px; width:40px; height:40px; }
+
+          /* Mobile menu dropdown (hidden by default) */
+          .mobile-menu { display:block; position: fixed; top: 70px; left: 0; right: 0; background: transparent; max-height: 0; overflow: hidden; transition: max-height 220ms ease, opacity 200ms ease; opacity: 0; z-index: 999; display:flex; justify-content:center; }
+          .mobile-menu.open { max-height: 80vh; opacity: 1; }
+          .mobile-menu-card { width: 100%; max-width: 520px; background: #ffffff; border-radius: 10px; margin: 0.5rem; box-shadow: 0 8px 30px rgba(2,6,23,0.08); overflow: hidden; display:flex; flex-direction:column; }
+
+          .mobile-menu-header { display:flex; align-items:center; justify-content:flex-end; padding:0.25rem 0.4rem; border-bottom:1px solid rgba(0,0,0,0.04); }
+          .mobile-close { background: transparent; border:none; cursor:pointer; display:inline-flex; align-items:center; justify-content:center; padding:6px; width:28px; height:28px; border-radius:6px; color:#374151; }
+          .mobile-close:hover { background: rgba(0,0,0,0.03); }
+
+          .mobile-nav ul { list-style:none; margin:0; padding:0.5rem 0.75rem; display:flex; flex-direction:column; gap:4px; }
+          .mobile-link { display:flex; align-items:center; gap:0.75rem; padding:0.75rem 0.75rem; text-decoration:none; color:#111827; border-radius:8px; }
+          .mobile-link:hover { background: rgba(0,0,0,0.04); }
+
+          .mobile-actions { display:flex; flex-direction:column; gap:0.5rem; padding:0.75rem; }
+          .mobile-action-btn { display:flex; align-items:center; gap:0.6rem; width:100%; padding:0.7rem 0.9rem; border-radius:10px; border: none; cursor:pointer; text-decoration:none; color:#111827; background: transparent; justify-content:center; }
+          /* medium-light gray actions on mobile */
+          .mobile-action-btn.btn-register { background: linear-gradient(90deg,#eef0f2,#d1d5db); color:#374151; border:1px solid #d1d5db; }
+          .mobile-action-btn.btn-login { background: linear-gradient(90deg,#ffffff,#eef0f2); border:1px solid #d1d5db; color:#374151; }
+          .mobile-action-btn.btn-logout { background: linear-gradient(90deg,#ef4444,#f97316); color: #fff; }
+
+          .mobile-footer { padding:0.6rem 1rem 1rem; border-top:1px solid rgba(0,0,0,0.04); color:#6b7280; font-size:0.85rem; }
         }
       `}</style>
     </>

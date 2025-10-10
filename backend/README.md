@@ -6,12 +6,12 @@ Asegúrate de tener MariaDB/MySQL ejecutándose localmente. Luego, crea la base 
 CREATE DATABASE synapse_example;
 
 2. Clonar el proyecto y acceder a la carpeta del backend
-cd "C:\Git Hub\CRUD_TAREAS\backend"
+cd "C:\Git Hub\CRUD_TAREAS1\backend"
 
 3. Crear entorno virtual e instalar dependencias
 python -m venv venv
 Set-ExecutionPolicy -Scope CurrentUser -ExecutionPolicy RemoteSigned
-.venv\Scripts\activate.ps1
+.\venv\Scripts\activate
 pip install -r requirements.txt
 
 4. Establecer la variable de entorno DATABASE_URL
@@ -19,17 +19,18 @@ pip install -r requirements.txt
 Ajusta los datos según tus credenciales y puerto. Usa PowerShell o CMD, según tu terminal:
 
 En PowerShell:
-$env:DATABASE_URL = "mysql+pymysql://root:password@localhost:3306/synapse_example"
+$env:DATABASE_URL = "mysql+pymysql://root:123456789@localhost:3307/synapse_example"
 
 En CMD:
-set DATABASE_URL=mysql+pymysql://root:password@localhost:3306/synapse_example
+set DATABASE_URL=mysql+pymysql://root:123456789@localhost:3307/synapse_example
 
 
 ⚠️ Asegúrate de NO tener espacios en la ruta (como C:\Git Hub). Usa comillas o mueve el proyecto a una ruta sin espacios para evitar errores inesperados.
 
 5. Configurar Flask y ejecutar migraciones
 En PowerShell:
-$env:FLASK_APP = "backend.app:create_app"
+$env:FLASK_APP = "app:create_app"
+
 flask db init      # Solo la primera vez
 flask db migrate
 flask db upgrade

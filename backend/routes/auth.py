@@ -1,3 +1,4 @@
+
 from flask import Blueprint, request, jsonify, current_app, redirect, url_for
 from ..extensions import db, login_manager
 from flask import session
@@ -5,6 +6,7 @@ from datetime import datetime
 from ..models.usuario import Usuario
 from flask_jwt_extended import create_access_token
 from datetime import timedelta
+import re
 
 auth_bp = Blueprint('auth', __name__)
 
@@ -45,22 +47,27 @@ def register():
         email = data.get('email') or data.get('correo')
         password = data.get('password')
 
+        # Basic validation
         if not name or not email or not password:
-            return jsonify({'error':'name, email and password required'}), 400
+            return jsonify({'error': 'invalid_input', 'message': 'name, email and password required'}), 400
+        # simple email regex
+        if not re.match(r"[^@]+@[^@]+\.[^@]+", email):
+            return jsonify({'error': 'invalid_input', 'message': 'email is not valid'}), 400
+        if len(password) < 6:
+            return jsonify({'error': 'invalid_input', 'message': 'password must be at least 6 characters'}), 400
 
         if Usuario.query.filter_by(correo=email).first():
-            return jsonify({'error':'user exists'}), 400
+            return jsonify({'error': 'conflict', 'message': 'user exists'}), 409
 
         u = Usuario(Username=name, correo=email)
         u.set_password(password)
         db.session.add(u)
         db.session.commit()
 
-        return jsonify({'message':'usuario creado'}), 201
-    except Exception as e:
-        # Log the full exception on the server and return a JSON error to the client
+        current_app.logger.info('User registered: %s', email)
+        return jsonify({'message': 'usuario creado'}), 201
+    except Exception:
         current_app.logger.exception('Error in register endpoint')
-        # Don't return raw exception text to the client; return a stable error shape
         return jsonify({'error': 'internal_server_error', 'message': 'An internal error occurred'}), 500
 
 @auth_bp.route('/login', methods=['GET', 'POST'])
@@ -79,13 +86,19 @@ def login():
         password = data.get('password')
 
         if not email or not password:
-            return jsonify({'error':'Correo y contraseña son requeridos'}), 400
+            return jsonify({'error': 'invalid_input', 'message': 'email and password are required'}), 400
 
         u = Usuario.query.filter_by(correo=email).first()
         if not u or not u.check_password(password):
-            return jsonify({'error':'credenciales invalidas'}), 401
+            return jsonify({'error': 'unauthorized', 'message': 'invalid credentials'}), 401
 
-        access = create_access_token(identity=u.id_usuario, expires_delta=timedelta(days=7))
+        # token expiry from config if available
+        expires = None
+        try:
+            expires = current_app.config.get('JWT_ACCESS_TOKEN_EXPIRES')
+        except Exception:
+            expires = None
+        access = create_access_token(identity=u.id_usuario, expires_delta=expires)
         # protect against to_dict() failing if some fields are None
         usuario_data = {}
         try:
@@ -94,8 +107,9 @@ def login():
             current_app.logger.exception('Error serializing user for login response')
             usuario_data = {'id_usuario': u.id_usuario if u else None, 'correo': u.correo if u else None}
 
+        current_app.logger.info('User logged in: %s', email)
         return jsonify({'access_token': access, 'usuario': usuario_data}), 200
-    except Exception as e:
+    except Exception:
         current_app.logger.exception('Error in login endpoint')
         return jsonify({'error': 'internal_server_error', 'message': 'An internal error occurred'}), 500
 

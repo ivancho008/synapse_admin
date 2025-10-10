@@ -1,12 +1,14 @@
+#usuario.py
 from werkzeug.security import generate_password_hash, check_password_hash
 from ..extensions import db
 from datetime import datetime
 import uuid
+from flask_login import UserMixin
 
 def generate_uuid():
     return str(uuid.uuid4())
 
-class Usuario(db.Model):
+class Usuario(UserMixin, db.Model):
     __tablename__ = 'usuario'
     id_usuario = db.Column(db.String(36), primary_key=True, default=generate_uuid)
     Username = db.Column(db.String(120), nullable=False)
@@ -44,22 +46,6 @@ class Usuario(db.Model):
             'fecha_registro': fecha,
             'rol_id': self.rol_id
         }
-
-    # Methods for Flask-Login compatibility
-    @property
-    def is_authenticated(self):
-        return True
-
-    @property
-    def is_active(self):
-        return bool(self.activo)
-
-    @property
-    def is_anonymous(self):
-        return False
-
-    def get_id(self):
-        return str(self.id_usuario)
 
     @staticmethod
     def get_usuario_by_id(id_usuario):

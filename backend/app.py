@@ -1,8 +1,11 @@
+#apy.py
 from flask import Flask, jsonify, request, session
 from .extensions import db, migrate, jwt, login_manager
 from flask_cors import CORS
 from .config import Config
 import os
+import logging
+from logging.handlers import RotatingFileHandler
 
 
 def create_app():
@@ -72,6 +75,42 @@ def create_app():
         app.logger.info('Google OAuth blueprint not registered')
     app.register_blueprint(tarea_bp.tarea_bp, url_prefix="/tarea")
     app.register_blueprint(sala_bp.sala_bp, url_prefix="/sala")
+
+    # --- Logging to file (rotating) ---
+    try:
+        logs_dir = os.path.join(os.path.dirname(__file__), '..', 'logs')
+        logs_dir = os.path.abspath(logs_dir)
+        os.makedirs(logs_dir, exist_ok=True)
+        log_file = os.path.join(logs_dir, 'backend.log')
+        handler = RotatingFileHandler(log_file, maxBytes=10 * 1024 * 1024, backupCount=5)
+        handler.setLevel(logging.INFO)
+        formatter = logging.Formatter('%(asctime)s %(levelname)s [%(name)s] %(message)s')
+        handler.setFormatter(formatter)
+        app.logger.addHandler(handler)
+        # also set root logger
+        logging.getLogger().addHandler(handler)
+    except Exception:
+        app.logger.exception('Could not set up file logging')
+
+    # Ensure logger level and log app start
+    try:
+        app.logger.setLevel(logging.INFO)
+        app.logger.info('Synapse backend app started')
+    except Exception:
+        # If logger fails, at least don't crash app startup
+        try:
+            app.logger.exception('Failed to write startup log')
+        except Exception:
+            pass
+
+    # --- Ensure CORS credentials header is present ---
+    @app.after_request
+    def add_cors_credentials_header(response):
+        try:
+            response.headers['Access-Control-Allow-Credentials'] = 'true'
+        except Exception:
+            app.logger.exception('Failed to set Access-Control-Allow-Credentials header')
+        return response
 
     # Debug helper: log presence of Authorization header for each request
     # Controlled by env var DEBUG_REQUESTS (default 1 enables logging)

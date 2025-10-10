@@ -1,10 +1,41 @@
-from flask import Blueprint, request, jsonify, current_app
-from ..extensions import db
+from flask import Blueprint, request, jsonify, current_app, redirect, url_for
+from ..extensions import db, login_manager
+from flask import session
+from datetime import datetime
 from ..models.usuario import Usuario
 from flask_jwt_extended import create_access_token
 from datetime import timedelta
 
 auth_bp = Blueprint('auth', __name__)
+
+# Try to import Flask-Dance Google blueprint; do this lazily to avoid hard dependency errors
+try:
+    from flask_dance.contrib.google import make_google_blueprint, google
+    flask_dance_available = True
+except Exception:
+    flask_dance_available = False
+
+from flask_login import login_user, logout_user, login_required, current_user
+
+
+# If Flask-Dance is available and config provides credentials, register a google blueprint
+def register_google_oauth(app):
+    if not flask_dance_available:
+        return None
+    # read credentials from config (expected keys set in Config or env)
+    client_id = app.config.get('GOOGLE_OAUTH_CLIENT_ID')
+    client_secret = app.config.get('GOOGLE_OAUTH_CLIENT_SECRET')
+    if not client_id or not client_secret:
+        app.logger.info('Google OAuth credentials not configured; skipping Google OAuth registration')
+        return None
+    try:
+        google_bp = make_google_blueprint(client_id=client_id, client_secret=client_secret, scope=["profile", "email"], redirect_to='auth.google_login')
+        app.register_blueprint(google_bp, url_prefix="/login")
+        app.logger.info('Google OAuth blueprint registered')
+        return google_bp
+    except Exception as e:
+        app.logger.exception('Failed to register Google OAuth blueprint: %s', e)
+        return None
 
 @auth_bp.route('/register', methods=['POST'])
 def register():
@@ -28,11 +59,20 @@ def register():
         return jsonify({'message':'usuario creado'}), 201
     except Exception as e:
         # Log the full exception on the server and return a JSON error to the client
-        current_app.logger.exception('Error in register endpoint: %s', e)
-        return jsonify({'error':'internal_server_error', 'message': str(e)}), 500
+        current_app.logger.exception('Error in register endpoint')
+        # Don't return raw exception text to the client; return a stable error shape
+        return jsonify({'error': 'internal_server_error', 'message': 'An internal error occurred'}), 500
 
-@auth_bp.route('/login', methods=['POST'])
+@auth_bp.route('/login', methods=['GET', 'POST'])
 def login():
+    # If accessed via GET, provide instructions or a redirect so Flask-Login's
+    # default redirect to this endpoint doesn't produce a 404/405.
+    if request.method == 'GET':
+        # Prefer redirecting to a frontend login page if available; otherwise return JSON help
+        frontend_login = current_app.config.get('FRONTEND_LOGIN_URL')
+        if frontend_login:
+            return redirect(frontend_login)
+        return jsonify({'message': 'POST your credentials (email, password) to this endpoint to obtain an access token, or use /auth/google for OAuth login.'}), 200
     try:
         data = request.get_json() or {}
         email = data.get('email') or data.get('correo')
@@ -56,5 +96,116 @@ def login():
 
         return jsonify({'access_token': access, 'usuario': usuario_data}), 200
     except Exception as e:
-        current_app.logger.exception('Error in login endpoint: %s', e)
-        return jsonify({'error':'internal_server_error', 'message': str(e)}), 500
+        current_app.logger.exception('Error in login endpoint')
+        return jsonify({'error': 'internal_server_error', 'message': 'An internal error occurred'}), 500
+
+
+@auth_bp.route('/google')
+def google_login():
+    # If Flask-Dance isn't installed or configured, redirect to normal login
+    if not flask_dance_available:
+        current_app.logger.info('Flask-Dance not available')
+        return jsonify({'error':'flask_dance_unavailable', 'message':'Flask-Dance is not installed on the server'}), 501
+
+    # Log cookie/session info to help debug state mismatch
+    try:
+        sid = None
+        if 'session' in dir(current_app):
+            sid = current_app.session_interface.open_session(current_app, request).get('_id') if hasattr(current_app.session_interface, 'open_session') else None
+        current_app.logger.info('Starting google_login: cookie_session_id=%s, request_cookies=%s', sid, dict(request.cookies))
+    except Exception:
+        current_app.logger.exception('Error logging session info')
+
+    # If not authorized, Flask-Dance will redirect to Google auth
+    if not google.authorized:
+        return redirect(url_for('google.login'))
+
+    # Fetch user info from Google
+    resp = google.get('/oauth2/v2/userinfo')
+    if not resp.ok:
+        current_app.logger.error('Failed to fetch user info from Google: %s', resp.text)
+        return jsonify({'error':'oauth_failed'}), 400
+
+    info = resp.json()
+    email = info.get('email')
+    name = info.get('name') or info.get('given_name') or email
+
+    if not email:
+        return jsonify({'error':'email_required'}), 400
+
+    # Check if user exists, create if not
+    user = Usuario.query.filter_by(correo=email).first()
+    if not user:
+        user = Usuario(Username=name, correo=email)
+        # set a random password hash or leave password_hash empty if not used
+        user.set_password(email + str(datetime.utcnow()))
+        db.session.add(user)
+        db.session.commit()
+
+    # Log the user in using Flask-Login
+    try:
+        login_user(user)
+    except Exception:
+        current_app.logger.exception('login_user failed')
+
+    # Redirect to dashboard (blueprint route)
+    return redirect(url_for('auth.dashboard'))
+
+
+@auth_bp.route('/logout')
+@login_required
+def logout():
+    logout_user()
+    return jsonify({'message':'logged out'}), 200
+
+
+@auth_bp.route('/dashboard')
+@login_required
+def dashboard():
+    # Simple protected endpoint
+    u = current_user
+    return jsonify({'message':'welcome', 'user': u.to_dict()}), 200
+
+
+@auth_bp.route('/oauth_status')
+def oauth_status():
+    """Diagnostic endpoint: returns whether Flask-Dance is available and whether credentials are configured."""
+    try:
+        available = flask_dance_available
+        creds = None
+        if flask_dance_available:
+            # Try to read credentials from current_app config
+            try:
+                creds = {
+                    'client_id': current_app.config.get('GOOGLE_OAUTH_CLIENT_ID') is not None,
+                    'client_secret': current_app.config.get('GOOGLE_OAUTH_CLIENT_SECRET') is not None
+                }
+            except Exception:
+                creds = {'client_id': False, 'client_secret': False}
+        return jsonify({'flask_dance_available': available, 'credentials_present': creds}), 200
+    except Exception:
+        current_app.logger.exception('Error in oauth_status')
+        return jsonify({'error':'internal_server_error', 'message':'An internal error occurred'}), 500
+
+
+@auth_bp.route('/session_debug')
+def session_debug():
+    """Dev endpoint: show session keys and a small sample of OAuth state if present.
+    Safe: only returns first 8 chars of state to avoid exposing full tokens in logs/public."""
+    try:
+        keys = list(session.keys())
+        state = None
+        for k in ['google_oauth_state', 'oauth_state', 'oauth_state_google', 'state']:
+            if k in session:
+                state = session.get(k)
+                break
+        state_sample = None
+        if state:
+            try:
+                state_sample = str(state)[:8]
+            except Exception:
+                state_sample = '<unrepresentable>'
+        return jsonify({'session_keys': keys, 'has_state': state is not None, 'state_sample': state_sample}), 200
+    except Exception:
+        current_app.logger.exception('Error in session_debug')
+        return jsonify({'error':'internal_server_error', 'message':'An internal error occurred'}), 500

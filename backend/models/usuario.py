@@ -45,6 +45,22 @@ class Usuario(db.Model):
             'rol_id': self.rol_id
         }
 
+    # Methods for Flask-Login compatibility
+    @property
+    def is_authenticated(self):
+        return True
+
+    @property
+    def is_active(self):
+        return bool(self.activo)
+
+    @property
+    def is_anonymous(self):
+        return False
+
+    def get_id(self):
+        return str(self.id_usuario)
+
     @staticmethod
     def get_usuario_by_id(id_usuario):
         return Usuario.query.filter_by(id_usuario=id_usuario).first()

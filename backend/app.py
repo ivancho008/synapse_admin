@@ -1,12 +1,18 @@
-from flask import Flask, jsonify, request
-from .extensions import db, migrate, jwt
+from flask import Flask, jsonify, request, session
+from .extensions import db, migrate, jwt, login_manager
 from flask_cors import CORS
 from .config import Config
+import os
 
 
 def create_app():
     app = Flask(__name__)
     app.config.from_object(Config)
+    # Session cookie settings to reduce OAuth state CSRF issues in development
+    # Use Lax so top-level GET redirects (OAuth callbacks) include the session cookie.
+    app.config.setdefault('SESSION_COOKIE_SAMESITE', 'Lax')
+    # In development over HTTP, ensure cookie secure flag is False
+    app.config.setdefault('SESSION_COOKIE_SECURE', False)
     # Allow Authorization header for JWT in CORS and enable credentials
     # Configure CORS so that Authorization header is allowed in preflight and exposed to the client
     app.config.setdefault('CORS_HEADERS', 'Content-Type,Authorization')
@@ -14,6 +20,21 @@ def create_app():
     db.init_app(app)
     migrate.init_app(app, db)
     jwt.init_app(app)
+    # initialize Flask-Login
+    try:
+        login_manager.init_app(app)
+        login_manager.login_view = 'auth.login'
+    except Exception:
+        app.logger.info('Flask-Login not initialized (maybe not installed)')
+    # register user loader
+    try:
+        from .models.usuario import Usuario
+
+        @login_manager.user_loader
+        def load_user(user_id):
+            return Usuario.get_usuario_by_id(user_id)
+    except Exception:
+        app.logger.info('User loader for Flask-Login not registered')
 
     # JWT error handlers — return JSON with helpful messages
     @jwt.unauthorized_loader
@@ -36,7 +57,19 @@ def create_app():
 
     # register blueprints
     from .routes import auth, tarea as tarea_bp, sala as sala_bp
+    # register auth blueprint first (it may register OAuth blueprints internally)
     app.register_blueprint(auth.auth_bp, url_prefix="/auth")
+    # try to register Google OAuth blueprint if available and configured
+    try:
+        # If the app config requests insecure transport for OAuth, set the env var
+        try:
+            if app.config.get('OAUTHLIB_INSECURE_TRANSPORT') in ('1', 'true', True):
+                os.environ['OAUTHLIB_INSECURE_TRANSPORT'] = '1'
+        except Exception:
+            pass
+        auth.register_google_oauth(app)
+    except Exception:
+        app.logger.info('Google OAuth blueprint not registered')
     app.register_blueprint(tarea_bp.tarea_bp, url_prefix="/tarea")
     app.register_blueprint(sala_bp.sala_bp, url_prefix="/sala")
 
@@ -52,6 +85,25 @@ def create_app():
                 app.logger.info("%s %s - Authorization header present (len=%d) endpoint=%s", request.method, request.path, len(auth), request.endpoint)
             else:
                 app.logger.info("%s %s - NO Authorization header present endpoint=%s", request.method, request.path, request.endpoint)
+
+    # Debugging: log OAuth state stored in session vs received in request when Google redirects
+    @app.before_request
+    def log_oauth_state():
+        try:
+            # default Flask-Dance google authorized redirect path
+            callback_path = '/login/google/authorized'
+            if request.path == callback_path:
+                # Flask-Dance stores state in session under keys like 'google_oauth_state' or in generic places
+                state_keys = ['google_oauth_state', 'oauth_state', 'google_oauth_state']
+                state_in_session = None
+                for k in state_keys:
+                    if k in session:
+                        state_in_session = session.get(k)
+                        break
+                state_in_request = request.args.get('state')
+                app.logger.info('OAuth callback: path=%s, state_in_request=%s, state_in_session=%s, cookies=%s', request.path, state_in_request, state_in_session, dict(request.cookies))
+        except Exception:
+            app.logger.exception('Error while logging oauth state')
 
     # Global error handler to ensure JSON responses for server errors
     @app.errorhandler(Exception)

@@ -11,7 +11,7 @@ cd "C:\Git Hub\CRUD_TAREAS1\backend"
 3. Crear entorno virtual e instalar dependencias
 python -m venv venv
 Set-ExecutionPolicy -Scope CurrentUser -ExecutionPolicy RemoteSigned
-.\venv\Scripts\activate
+.\.venv\Scripts\activate
 pip install -r requirements.txt
 
 4. Establecer la variable de entorno DATABASE_URL
@@ -73,6 +73,28 @@ Respuesta esperada:
 3. Llamar a endpoint protegido
 curl -H "Authorization: Bearer <ACCESS_TOKEN>" ^
      http://127.0.0.1:5000/tarea/estadisticas
+
+PowerShell notes (Invoke-RestMethod)
+----------------------------------
+Si usas PowerShell, el alias `curl` apunta a `Invoke-WebRequest` y la opción `-H` no acepta una cadena como en bash. Usa `Invoke-RestMethod` y pasa las cabeceras como un hashtable. Ejemplos:
+
+# Registrar
+$body = @{ email = "test@example.com"; password = "secret"; name = "test" } | ConvertTo-Json
+Invoke-RestMethod -Method Post -Uri 'http://127.0.0.1:5000/auth/register' -ContentType 'application/json' -Body $body
+
+# Login (guarda token)
+$body = @{ email = "test@example.com"; password = "secret" } | ConvertTo-Json
+$res = Invoke-RestMethod -Method Post -Uri 'http://127.0.0.1:5000/auth/login' -ContentType 'application/json' -Body $body
+$res
+ $token = $res.access_token
+
+# Llamar /auth/me con el token
+Invoke-RestMethod -Method Get -Uri 'http://127.0.0.1:5000/auth/me' -Headers @{ Authorization = "Bearer $token" }
+
+Si prefieres usar la sintaxis de curl tradicional en PowerShell, invoca el ejecutable real `curl.exe` en lugar del alias:
+
+curl.exe -X POST -H "Content-Type: application/json" -d "{\"email\":\"test@example.com\",\"password\":\"secret\"}" http://127.0.0.1:5000/auth/login
+
 
 ✅ Notas adicionales
 

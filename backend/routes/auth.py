@@ -4,7 +4,7 @@ from ..extensions import db, login_manager
 from flask import session
 from datetime import datetime
 from ..models.usuario import Usuario
-from flask_jwt_extended import create_access_token
+from flask_jwt_extended import create_access_token, jwt_required
 from datetime import timedelta
 import re
 
@@ -111,6 +111,21 @@ def login():
         return jsonify({'access_token': access, 'usuario': usuario_data}), 200
     except Exception:
         current_app.logger.exception('Error in login endpoint')
+        return jsonify({'error': 'internal_server_error', 'message': 'An internal error occurred'}), 500
+
+
+@auth_bp.route('/me', methods=['GET'])
+@jwt_required()
+def me():
+    try:
+        from flask_jwt_extended import get_jwt_identity
+        id_usuario = get_jwt_identity()
+        u = Usuario.get_usuario_by_id(id_usuario)
+        if not u:
+            return jsonify({'error': 'not_found', 'message': 'Usuario no encontrado'}), 404
+        return jsonify(u.to_dict()), 200
+    except Exception:
+        current_app.logger.exception('Error in /me endpoint')
         return jsonify({'error': 'internal_server_error', 'message': 'An internal error occurred'}), 500
 
 

@@ -114,7 +114,6 @@ def create_app():
 
     # Debug helper: log presence of Authorization header for each request
     # Controlled by env var DEBUG_REQUESTS (default 1 enables logging)
-    import os
     if os.getenv('DEBUG_REQUESTS', '1') == '1':
         @app.before_request
         def log_auth_header():

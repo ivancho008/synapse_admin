@@ -1,8 +1,8 @@
 from flask import Blueprint, request, jsonify
 from flask_jwt_extended import jwt_required, get_jwt_identity
-from ..models import db, Tarea, Usuario, Sala, UsuarioSala
+from ..models import db, Tarea, Usuario, UsuarioSala
 
-from datetime import datetime, date
+from datetime import datetime, date, timedelta
 
 tarea_bp = Blueprint('tarea', __name__)
 
@@ -87,14 +87,25 @@ def create_tarea():
                 return jsonify({'error': 'Formato de fecha inválido (YYYY-MM-DD)'}), 400
 
         # Creación de la tarea
+        prioridad = (data.get('prioridad') or 'baja').lower()
+        if prioridad not in ['baja', 'media', 'alta']:
+            return jsonify({'error': 'Prioridad inválida'}), 400
+
+        estado = data.get('estado') or 'Pendiente'
+        # Normalize possible lower/upper cases
+        if isinstance(estado, str):
+            estado = estado[0].upper() + estado[1:] if len(estado) > 1 else estado
+        if not Tarea.verificar_estado_valido(estado):
+            return jsonify({'error': 'Estado inválido'}), 400
+
         nueva_tarea = Tarea(
             id_usuario=id_usuario,
             id_sala=id_sala,
             titulo=data['titulo'],
             descripcion=data.get('descripcion'),
             fecha_vencimiento=fecha_vencimiento,
-            prioridad=data.get('prioridad', 'baja'),
-            estado=data.get('estado', 'Pendiente'),
+            prioridad=prioridad,
+            estado=estado,
             comentario=data.get('comentario')
         )
 
@@ -125,10 +136,18 @@ def update_tarea(id_tarea):
             tarea.titulo = data['titulo']
         if 'descripcion' in data:
             tarea.descripcion = data['descripcion']
-        if 'prioridad' in data and data['prioridad'] in ['baja', 'media', 'alta']:
-            tarea.prioridad = data['prioridad']
-        if 'estado' in data and data['estado'] in ['Pendiente', 'EnProgreso', 'EnEspera', 'Completado']:
-            tarea.estado = data['estado']
+        if 'prioridad' in data:
+            pr = (data.get('prioridad') or '').lower()
+            if pr not in ['baja', 'media', 'alta']:
+                return jsonify({'error': 'Prioridad inválida'}), 400
+            tarea.prioridad = pr
+        if 'estado' in data:
+            es = data.get('estado')
+            if isinstance(es, str):
+                es = es[0].upper() + es[1:] if len(es) > 1 else es
+            if not Tarea.verificar_estado_valido(es):
+                return jsonify({'error': 'Estado inválido'}), 400
+            tarea.estado = es
         if 'comentario' in data:
             tarea.comentario = data['comentario']
         if 'fecha_vencimiento' in data:
@@ -182,21 +201,82 @@ def delete_tarea(id_tarea):
 def get_estadisticas_tareas():
     try:
         id_usuario = get_jwt_identity()
-        stats = {
-            'total': Tarea.query.filter_by(id_usuario=id_usuario).count(),
-            'pendientes': Tarea.query.filter_by(id_usuario=id_usuario, estado='Pendiente').count(),
-            'en_progreso': Tarea.query.filter_by(id_usuario=id_usuario, estado='EnProgreso').count(),
-            'en_espera': Tarea.query.filter_by(id_usuario=id_usuario, estado='EnEspera').count(),
-            'completadas': Tarea.query.filter_by(id_usuario=id_usuario, estado='Completado').count()
-        }
-        stats['por_prioridad'] = {
+        # Conteos básicos
+        total = Tarea.query.filter_by(id_usuario=id_usuario).count()
+        pendientes = Tarea.query.filter_by(id_usuario=id_usuario, estado='Pendiente').count()
+        en_progreso = Tarea.query.filter_by(id_usuario=id_usuario, estado='EnProgreso').count()
+        en_espera = Tarea.query.filter_by(id_usuario=id_usuario, estado='EnEspera').count()
+        completadas = Tarea.query.filter_by(id_usuario=id_usuario, estado='Completado').count()
+
+        # Por prioridad
+        por_prioridad = {
             'alta': Tarea.query.filter_by(id_usuario=id_usuario, prioridad='alta').count(),
             'media': Tarea.query.filter_by(id_usuario=id_usuario, prioridad='media').count(),
             'baja': Tarea.query.filter_by(id_usuario=id_usuario, prioridad='baja').count()
         }
+
+        # Vencidas y hoy
         hoy = date.today()
-        stats['vencidas'] = Tarea.query.filter(Tarea.id_usuario == id_usuario, Tarea.estado != 'Completado', Tarea.fecha_vencimiento < hoy).count()
-        stats['hoy'] = Tarea.query.filter(Tarea.id_usuario == id_usuario, Tarea.fecha_vencimiento == hoy).count()
+        vencidas = Tarea.query.filter(Tarea.id_usuario == id_usuario, Tarea.estado != 'Completado', Tarea.fecha_vencimiento != None, Tarea.fecha_vencimiento < hoy).count()
+        hoy_count = Tarea.query.filter(Tarea.id_usuario == id_usuario, Tarea.fecha_vencimiento == hoy).count()
+
+        # Por estado (más explícito para frontend)
+        por_estado = {
+            'Pendiente': pendientes,
+            'EnProgreso': en_progreso,
+            'EnEspera': en_espera,
+            'Completado': completadas
+        }
+
+        # Últimas tareas (recientes) - limitar a 5
+        recientes_q = Tarea.query.filter_by(id_usuario=id_usuario).order_by(Tarea.fecha_creacion.desc()).limit(5).all()
+        recientes = [t.to_dict() for t in recientes_q]
+
+        # Series mensuales (ultimos 6 meses) - cantidad creadas y completadas por mes
+        from sqlalchemy import func
+        today = date.today()
+        # Construir lista de los últimos 6 meses (año, mes) en orden cronológico
+        months = []
+        y = today.year
+        m = today.month
+        for i in range(6):
+            months.append((y, m))
+            m -= 1
+            if m == 0:
+                m = 12
+                y -= 1
+
+        monthly = []
+        for y, m in reversed(months):
+            # contar creadas en ese mes
+            creadas = Tarea.query.filter(
+                Tarea.id_usuario == id_usuario,
+                func.extract('year', Tarea.fecha_creacion) == y,
+                func.extract('month', Tarea.fecha_creacion) == m
+            ).count()
+            # completadas en ese mes (usamos fecha_creacion y estado Completado como aproximacion ya que no hay fecha_completado)
+            completadas_mes = Tarea.query.filter(
+                Tarea.id_usuario == id_usuario,
+                func.extract('year', Tarea.fecha_creacion) == y,
+                func.extract('month', Tarea.fecha_creacion) == m,
+                Tarea.estado == 'Completado'
+            ).count()
+            monthly.append({'year': y, 'month': m, 'creadas': creadas, 'completadas': completadas_mes})
+
+        stats = {
+            'total': total,
+            'pendientes': pendientes,
+            'en_progreso': en_progreso,
+            'en_espera': en_espera,
+            'completadas': completadas,
+            'por_prioridad': por_prioridad,
+            'vencidas': vencidas,
+            'hoy': hoy_count,
+            'por_estado': por_estado,
+            'recientes': recientes,
+            'monthly': monthly
+        }
+
         return jsonify(stats), 200
 
     except Exception as e:

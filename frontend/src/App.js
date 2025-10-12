@@ -1,59 +1,67 @@
 import React, { useState } from 'react';
-import { Routes, Route, useNavigate, Navigate } from 'react-router-dom';
+import { Routes, Route, useNavigate, Navigate, useLocation } from 'react-router-dom';
 import Login from './pages/Login';
 import Register from './pages/Register';
 import Dashboard from './pages/Dashboard';
 import HomePage from './pages/HomePage';
+import Profile from './pages/Profile';
 import PrivateRoute from './components/PrivateRoute'; 
 import PublicRoute from './components/PublicRoute';
 import AuthModal from './components/AuthModal';
 import Navbar from './components/Navbar';
 import Footer from './components/Footer';
-import { logout as doLogout } from './services/auth';
+import { logout as doLogout, getUsuario } from './services/auth';
 
 
 export default function App(){
   const [authOpen, setAuthOpen] = useState(false);
   const [authMode, setAuthMode] = useState('login');
+  const [usuario, setUsuario] = useState(getUsuario());
   const nav = useNavigate();
+  const location = useLocation();
 
   const openAuth = (mode = 'login') => { setAuthMode(mode); setAuthOpen(true); };
   const closeAuth = () => setAuthOpen(false);
 
   const handleLogout = () => {
-    // ensure modal closed and then clear storage + redirect via auth service
+    // central logout handler: clear local user state and perform service logout
     setAuthOpen(false);
-    try { doLogout(); } catch (e) { window.location.href = '/'; }
+    try {
+      doLogout();
+    } catch (e) {
+      // fallback to full redirect if service logout fails
+      window.location.href = '/';
+      return;
+    }
+    setUsuario(null);
+    try { nav('/', { replace: true }); } catch (e) { /* ignore */ }
   };
 
   const onAuthSuccess = (fromMode) => {
-    // If user just registered, switch modal to login so they can enter credentials
     if (fromMode === 'register') {
       setAuthMode('login');
       setAuthOpen(true);
       return;
     }
-  // otherwise, close modal (login success)
-  setAuthOpen(false);
-  // navigate to dashboard after successful login, replacing history so Back won't return to Home
-  try { nav('/dashboard', { replace: true }); } catch (e) { /* ignore if navigation not available */ }
+    setAuthOpen(false);
+    try { nav('/dashboard', { replace: true }); } catch (e) { /* ignore */ }
+    // Refresh local user state after successful auth
+    try { setUsuario(getUsuario()); } catch (e) { /* ignore */ }
   };
 
   return (
     <>
-      <div className="app-debug-banner">APP RENDER OK</div>
-  <Navbar onAuthClick={openAuth} onLogout={handleLogout} />
+  <div className="app-debug-banner">APP RENDER OK</div>
+  <Navbar user={usuario} onAuthClick={openAuth} onLogout={handleLogout} />
   <AuthModal open={authOpen} mode={authMode} onClose={closeAuth} onAuthSuccess={onAuthSuccess} openAuth={openAuth} />
 
       <Routes>
-  {/* Prevent standalone login/register pages — always show Home and use modal for auth */}
-  <Route path="/login" element={<div className="container"><PublicRoute><Navigate to="/" replace /></PublicRoute></div>} />
-  <Route path="/register" element={<div className="container"><PublicRoute><Navigate to="/" replace /></PublicRoute></div>} />
-        <Route path="/dashboard" element={<div className="container"><PrivateRoute><Dashboard/></PrivateRoute></div>} />
-        {/* HomePage should render edge-to-edge (full width to the right of the sidebar) */}
-  <Route path="/" element={<div className="container container-full"><PublicRoute><HomePage onAuthClick={openAuth} /></PublicRoute></div>} />
+        <Route path="/login" element={<div className="container"><PublicRoute><Navigate to="/" replace /></PublicRoute></div>} />
+        <Route path="/register" element={<div className="container"><PublicRoute><Navigate to="/" replace /></PublicRoute></div>} />
+  <Route path="/dashboard" element={<div className="container"><PrivateRoute><Dashboard/></PrivateRoute></div>} />
+  <Route path="/perfil" element={<div className="container"><PrivateRoute><Profile/></PrivateRoute></div>} />
+  <Route path="/" element={<div className="container container-full"><PublicRoute><HomePage user={usuario} onAuthClick={openAuth} /></PublicRoute></div>} />
       </Routes>
-      {/* Footer global: full-bleed background across the viewport */}
       <Footer />
     </>
   );

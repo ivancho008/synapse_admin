@@ -8,7 +8,16 @@ load_dotenv()
 
 
 class Config:
-    SQLALCHEMY_DATABASE_URI = os.getenv('DATABASE_URL', 'mysql+pymysql://root:123456789@localhost:3307/synapse_example')
+    # Prefer explicit DATABASE_URL env var (production). If not present, fall back
+    # to a lightweight SQLite database in the backend folder to make local
+    # development and testing easier.
+    database_url = os.getenv('DATABASE_URL')
+    if database_url and database_url.strip():
+        SQLALCHEMY_DATABASE_URI = database_url
+    else:
+        # use sqlite file next to config.py
+        db_path = os.path.join(os.path.dirname(__file__), 'dev.sqlite')
+        SQLALCHEMY_DATABASE_URI = f'sqlite:///{db_path}'
     SQLALCHEMY_TRACK_MODIFICATIONS = False
     SECRET_KEY = os.getenv('SECRET_KEY', 'supersecretkey')
     JWT_SECRET_KEY = os.getenv('JWT_SECRET_KEY', 'jwtsecretkey')

@@ -1,13 +1,22 @@
-import React, { useEffect, useState } from 'react'; 
-import cfg from '../services/config'; 
-import api from '../services/api'; 
-import { getUsuario, logout } from '../services/auth'; 
-import { 
-  PieChart, Pie, Cell, Tooltip, ResponsiveContainer, 
-  BarChart, Bar, XAxis, YAxis 
-} from 'recharts'; 
+import React, { useEffect, useState } from 'react';
+import cfg from '../services/config';
+import api from '../services/api';
+import { getUsuario, logout } from '../services/auth';
+import {
+  PieChart, Pie, Cell, Tooltip, ResponsiveContainer,
+  BarChart, Bar, XAxis, YAxis, LineChart, Line
+} from 'recharts';
 
 const COLORS = ['#0088FE', '#00C49F', '#FFBB28', '#FF8042']; 
+
+// deterministic color per task id (HSL based on id hash) to give each task a unique color
+function colorForId(id) {
+  const s = id?.toString() || '';
+  let hash = 0;
+  for (let i = 0; i < s.length; i++) hash = (hash << 5) - hash + s.charCodeAt(i);
+  const hue = Math.abs(hash) % 360;
+  return `hsl(${hue} 70% 50%)`;
+}
 
 export default function Dashboard() {
   const usuario = getUsuario(); 
@@ -28,7 +37,8 @@ export default function Dashboard() {
   }, []); 
   function handleLogout() {
     logout(); // Elimina el token y los datos del usuario
-    navigate('/login'); // Redirige a la página de login
+    // Redirigir usando location para evitar dependencia de navigate
+    window.location.href = '/login'; // Redirige a la página de login
   }
 
   async function fetchAll() {
@@ -100,179 +110,220 @@ export default function Dashboard() {
       setError('Error eliminando: ' + (e.response?.data || e.message));
     } 
   }
+  // Valores defensivos para evitar errores si stats o tareas son undefined
+  const safeStats = stats || {};
+  const monthlyData = Array.isArray(safeStats.monthly) ? safeStats.monthly : [];
+  const recientesData = Array.isArray(safeStats.recientes) ? safeStats.recientes : [];
+  const porPrioridad = safeStats.por_prioridad || { alta: 0, media: 0, baja: 0 };
+  const safeTareas = Array.isArray(tareas) ? tareas : [];
+
+  // Build a color map for tasks
+  const taskColors = {};
+  safeTareas.forEach(t => { taskColors[t.id_tarea] = colorForId(t.id_tarea); });
+
+  // Group tasks by estado and count priorities for stacked bar
+  const estadoOrder = ['Pendiente', 'EnProgreso', 'EnEspera', 'Completado'];
+  const prioridadKeys = ['alta', 'media', 'baja'];
+  const grouped = {};
+  estadoOrder.forEach(e => { grouped[e] = { estado: e, alta: 0, media: 0, baja: 0 }; });
+  safeTareas.forEach(t => {
+    const e = t.estado || 'Pendiente';
+    const p = (t.prioridad || 'baja').toLowerCase();
+    if (!grouped[e]) grouped[e] = { estado: e, alta: 0, media: 0, baja: 0 };
+    if (prioridadKeys.includes(p)) grouped[e][p] = (grouped[e][p] || 0) + 1;
+  });
+  const groupedData = Object.values(grouped);
+
+  // Data for per-task bars (each task gets a bar of value 1, colored uniquely)
+  // Sort tasks by estado then prioridad to 'reorganize' them visually
+  const priorityRank = { alta: 0, media: 1, baja: 2 };
+  const estadoRank = { Pendiente: 0, EnProgreso: 1, EnEspera: 2, Completado: 3 };
+  const taskBars = safeTareas.slice().sort((a,b) => {
+    const ea = estadoRank[a.estado] ?? 99; const eb = estadoRank[b.estado] ?? 99;
+    if (ea !== eb) return ea - eb;
+    const pa = priorityRank[(a.prioridad||'baja').toLowerCase()] ?? 9; const pb = priorityRank[(b.prioridad||'baja').toLowerCase()] ?? 9;
+    if (pa !== pb) return pa - pb;
+    return (a.titulo || '').localeCompare(b.titulo || '');
+  }).map(t => ({ id: t.id_tarea, titulo: t.titulo || ('#' + t.id_tarea), count: 1, color: taskColors[t.id_tarea] }));
 
   return (
-    <div style={{ display: 'grid', gridTemplateColumns: '1fr 420px', gap: 20 }}>
-      
-     {/* Tareas Section */}
-<div className="card">
-  {/* Header with light purple background */}
-  <div 
-    style={{
-      backgroundColor: '#c5a4ebec', // Morado claro
-      padding: '10px 20px',
-      borderRadius: '8px',
-      display: 'flex',
-      justifyContent: 'space-between',
-      alignItems: 'center',
-    }}
-  >
-    <h2 style={{ margin: 0 }}>Tareas</h2>
-    <div>
-      <strong>{usuario?.Username || usuario?.username || usuario?.correo}</strong>
-      <button 
-        onClick={() => { logout(); window.location.href = '/login'; }} 
-        style={{
-          marginLeft: 8,
-          backgroundColor: '#8b3c86ff', // Morado
-          color: 'white',
-          border: 'none',
-          padding: '6px 12px',
-          borderRadius: '4px',
-          cursor: 'pointer',
-        }}
-      >
-        Cerrar sesión
-      </button>
-    </div>
-  </div>
+    <div className="dashboard-root">
+      <div className="dashboard-grid">
+        <div className="dashboard-left">
+          <div className="left-form card">
+            {/* Header */}
+            <div className="header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: 'var(--primary-gradient)', padding: '10px 14px', borderRadius: 8, color: '#ffffff' }}>
+              <h2 style={{ margin: 0 }}>Tareas</h2>
+            </div>
 
-        <form onSubmit={handleCreateOrUpdate} style={{ marginTop: 12 }}>
-          <label>Título</label>
-          <input value={form.titulo} onChange={e => setForm({ ...form, titulo: e.target.value })} required />
-          
-          <label>Descripción</label>
-          <textarea value={form.descripcion} onChange={e => setForm({ ...form, descripcion: e.target.value })} />
-          
-          <label>Fecha vencimiento</label>
-          <input type="date" value={form.fecha_vencimiento || ''} onChange={e => setForm({ ...form, fecha_vencimiento: e.target.value })} />
-          
-          <label>Prioridad</label>
-          <select value={form.prioridad} onChange={e => setForm({ ...form, prioridad: e.target.value })}>
-            <option value="baja">baja</option>
-            <option value="media">media</option>
-            <option value="alta">alta</option>
-          </select>
+            <form onSubmit={handleCreateOrUpdate} style={{ marginTop: 12 }}>
+              <label>Título</label>
+              <input value={form.titulo} onChange={e => setForm({ ...form, titulo: e.target.value })} required />
+              <label>Descripción</label>
+              <textarea value={form.descripcion} onChange={e => setForm({ ...form, descripcion: e.target.value })} />
+              <label>Fecha vencimiento</label>
+              <input type="date" value={form.fecha_vencimiento || ''} onChange={e => setForm({ ...form, fecha_vencimiento: e.target.value })} />
+              <label>Prioridad</label>
+              <select value={form.prioridad} onChange={e => setForm({ ...form, prioridad: e.target.value })}>
+                <option value="baja">baja</option>
+                <option value="media">media</option>
+                <option value="alta">alta</option>
+              </select>
+              <label>Estado</label>
+              <select value={form.estado} onChange={e => setForm({ ...form, estado: e.target.value })}>
+                <option value="Pendiente">Pendiente</option>
+                <option value="EnProgreso">EnProgreso</option>
+                <option value="EnEspera">EnEspera</option>
+                <option value="Completado">Completado</option>
+              </select>
+              <label>Comentario</label>
+              <textarea value={form.comentario} onChange={e => setForm({ ...form, comentario: e.target.value })} />
+              <label>Sala ID (opcional)</label>
+              <input value={form.sala_id} onChange={e => setForm({ ...form, sala_id: e.target.value })} />
 
-          <label>Estado</label>
-          <select value={form.estado} onChange={e => setForm({ ...form, estado: e.target.value })}>
-            <option value="Pendiente">Pendiente</option>
-            <option value="EnProgreso">EnProgreso</option>
-            <option value="EnEspera">EnEspera</option>
-            <option value="Completado">Completado</option>
-          </select>
+              <div style={{ display: 'flex', gap: 8, marginTop: 10 }}>
+                <button type="submit">{editingId ? 'Guardar cambios' : 'Crear tarea'}</button>
+                {editingId && <button type="button" onClick={() => { setEditingId(null); setForm({ titulo: '', descripcion: '', fecha_vencimiento: '', prioridad: 'baja', estado: 'Pendiente', comentario: '', sala_id: '' }); }}>Cancelar</button>}
+              </div>
+            </form>
 
-          <label>Comentario</label>
-          <textarea value={form.comentario} onChange={e => setForm({ ...form, comentario: e.target.value })} />
+            
 
-          <label>Sala ID (opcional)</label>
-          <input value={form.sala_id} onChange={e => setForm({ ...form, sala_id: e.target.value })} />
+            {loading ? (
+              <div style={{ marginTop: 12 }}>Cargando tareas...</div>
+            ) : (
+              <table className="table" style={{ marginTop: 12 }}>
+                <thead>
+                  <tr>
+                    <th>Título</th>
+                    <th>Estado</th>
+                    <th>Prioridad</th>
+                    <th>Vence</th>
+                    <th>Acciones</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {safeTareas.map(t => (
+                    <tr key={t.id_tarea}>
+                      <td>{t.titulo}</td>
+                      <td>{t.estado}</td>
+                      <td>{t.prioridad}</td>
+                      <td>{t.fecha_vencimiento || '-'}</td>
+                      <td>
+                        <button onClick={() => startEdit(t)}>Editar</button>
+                        <button onClick={() => handleDelete(t.id_tarea)} style={{ marginLeft: 8 }}>Eliminar</button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            )}
 
-          <div style={{ display: 'flex', gap: 8 }}>
-            <button type="submit">{editingId ? 'Guardar cambios' : 'Crear tarea'}</button>
-            {editingId && <button type="button" onClick={() => { setEditingId(null); setForm({ titulo: '', descripcion: '', fecha_vencimiento: '', prioridad: 'baja', estado: 'Pendiente', comentario: '', sala_id: '' }); }}>Cancelar</button>}
-          </div>
-        </form>
-
-        <div style={{ marginTop: 12 }}>
-          <h3>Filtros</h3>
-          <div style={{ display: 'flex', gap: 8 }}>
-            <select value={filters.estado} onChange={e => { setFilters({ ...filters, estado: e.target.value }); }}>
-              <option value="">Todos estados</option>
-              <option value="Pendiente">Pendiente</option>
-              <option value="EnProgreso">EnProgreso</option>
-              <option value="EnEspera">EnEspera</option>
-              <option value="Completado">Completado</option>
-            </select>
-            <select value={filters.prioridad} onChange={e => { setFilters({ ...filters, prioridad: e.target.value }); }}>
-              <option value="">Todas prioridades</option>
-              <option value="alta">alta</option>
-              <option value="media">media</option>
-              <option value="baja">baja</option>
-            </select>
-            <button onClick={fetchAll}>Aplicar</button>
+            {error && <div className="error-message" style={{ marginTop: 12 }}>{error}</div>}
           </div>
         </div>
 
-        {loading ? (
-          <div>Cargando tareas...</div>
-        ) : (
-          <table className="table">
-            <thead>
-              <tr>
-                <th>Título</th>
-                <th>Estado</th>
-                <th>Prioridad</th>
-                <th>Vence</th>
-                <th>Acciones</th>
-              </tr>
-            </thead>
-            <tbody>
-              {tareas.map(t => (
-                <tr key={t.id_tarea}>
-                  <td>{t.titulo}</td>
-                  <td>{t.estado}</td>
-                  <td>{t.prioridad}</td>
-                  <td>{t.fecha_vencimiento || '-'}</td>
-                  <td>
-                    <button onClick={() => startEdit(t)}>Editar</button>
-                    <button onClick={() => handleDelete(t.id_tarea)} style={{ marginLeft: 8 }}>Eliminar</button>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        )}
+        <div className="dashboard-right">
+          <div className="card">
+            <h3>Resumen</h3>
+            {stats ? (
+              <div>
+                <div className="metrics-row">
+                  <div className="metric"><small>Total tareas</small><div className="value">{safeStats.total ?? 0}</div></div>
+                  <div className="metric"><small>Pendientes</small><div className="value">{safeStats.pendientes ?? 0}</div></div>
+                  <div className="metric"><small>Completadas</small><div className="value">{safeStats.completadas ?? 0}</div></div>
+                </div>
 
-        {error && <div style={{ color: 'crimson', whiteSpace: 'pre-wrap' }}>{error}</div>}
-      </div>
+                <div className="chart-wrap" style={{ marginBottom: 12 }}>
+                  <ResponsiveContainer width="100%" height="100%">
+                    <PieChart>
+                      <Pie
+                        data={[{ name: 'Pendientes', value: safeStats.pendientes || 0 },{ name: 'En Progreso', value: safeStats.en_progreso || 0 },{ name: 'En Espera', value: safeStats.en_espera || 0 },{ name: 'Completadas', value: safeStats.completadas || 0 }]}
+                        dataKey="value"
+                        nameKey="name"
+                        outerRadius={70}
+                        isAnimationActive={true}
+                        animationDuration={800}
+                      >
+                          {['Pendientes', 'EnProgreso', 'EnEspera', 'Completadas'].map((k, i) => (<Cell key={i} fill={COLORS[i % COLORS.length]} />))}
+                        </Pie>
+                      <Tooltip />
+                    </PieChart>
+                  </ResponsiveContainer>
+                </div>
 
-      {/* Estadísticas Section */}
-      <div className="card">
-        <h3>Estadísticas</h3>
-        {stats ? (
-          <div>
-            <div style={{ height: 240 }}>
-              <ResponsiveContainer width="100%" height={220}>
-                <PieChart>
-                  <Pie data={[ 
-                    { name: 'Pendientes', value: stats.pendientes },
-                    { name: 'En Progreso', value: stats.en_progreso },
-                    { name: 'En Espera', value: stats.en_espera },
-                    { name: 'Completadas', value: stats.completadas }
-                  ]} dataKey="value" nameKey="name" outerRadius={80}>
-                    {['Pendientes', 'EnProgreso', 'EnEspera', 'Completadas'].map((k, i) => (
-                      <Cell key={i} fill={COLORS[i % COLORS.length]} />
-                    ))}
-                  </Pie>
-                  <Tooltip />
-                </PieChart>
-              </ResponsiveContainer>
-            </div>
+                <h4>Por prioridad</h4>
+                <ResponsiveContainer width="100%" height={120}>
+                  <BarChart data={[{ name: 'alta', value: porPrioridad.alta || 0 },{ name: 'media', value: porPrioridad.media || 0 },{ name: 'baja', value: porPrioridad.baja || 0 }]} isAnimationActive={true} animationDuration={700}>
+                    <XAxis dataKey="name" />
+                    <YAxis />
+                    <Tooltip />
+                    <Bar dataKey="value" fill="#8884d8" />
+                  </BarChart>
+                </ResponsiveContainer>
 
-            <h4>Por prioridad</h4>
-            <ResponsiveContainer width="100%" height={220}>
-              <BarChart data={[
-                { name: 'alta', value: stats.por_prioridad.alta },
-                { name: 'media', value: stats.por_prioridad.media },
-                { name: 'baja', value: stats.por_prioridad.baja }
-              ]}>
-                <XAxis dataKey="name" />
-                <YAxis />
-                <Tooltip />
-                <Bar dataKey="value" />
-              </BarChart>
-            </ResponsiveContainer>
+                {/* New: Stacked bar by Estado with prioridad stacks */}
+                <h4 style={{ marginTop: 12 }}>Por estado y prioridad</h4>
+                <ResponsiveContainer width="100%" height={160}>
+                  <BarChart data={groupedData} margin={{ left: 8, right: 8 }} isAnimationActive={true} animationDuration={700}>
+                    <XAxis dataKey="estado" />
+                    <YAxis allowDecimals={false} />
+                    <Tooltip />
+                    <Bar dataKey="alta" stackId="a" fill="#ef4444" />
+                    <Bar dataKey="media" stackId="a" fill="#f59e0b" />
+                    <Bar dataKey="baja" stackId="a" fill="#60a5fa" />
+                  </BarChart>
+                </ResponsiveContainer>
 
-            <div style={{ marginTop: 12 }}>
-              <div>Total: {stats.total}</div>
-              <div>Vencidas: {stats.vencidas}</div>
-              <div>Hoy: {stats.hoy}</div>
-            </div>
+                {/* New: Per-task colored bars (scrollable) to display many tasks with unique colors */}
+                <h4 style={{ marginTop: 12 }}>Tareas (por estado/prioridad) — colores por tarea</h4>
+                <div style={{ maxHeight: 220, overflowY: 'auto', paddingRight: 8 }}>
+                  <ResponsiveContainer width="100%" height={Math.min(320, taskBars.length * 28)}>
+                    <BarChart layout="vertical" data={taskBars} margin={{ left: 8, right: 24 }} isAnimationActive={true} animationDuration={600}>
+                      <XAxis type="number" hide domain={[0, 1]} />
+                      <YAxis dataKey="titulo" type="category" width={140} tick={{ fontSize: 12 }} />
+                      <Tooltip />
+                      <Bar dataKey="count">
+                        {taskBars.map((t, i) => (<Cell key={t.id} fill={t.color} />))}
+                      </Bar>
+                    </BarChart>
+                  </ResponsiveContainer>
+                </div>
+
+                <h4 style={{ marginTop: 12 }}>Actividad mensual</h4>
+                <div className="chart-wrap">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <LineChart data={monthlyData.map(m => ({ name: `${m.month}/${m.year}`, creadas: m.creadas || 0, completadas: m.completadas || 0 }))}>
+                      <XAxis dataKey="name" />
+                      <YAxis />
+                      <Tooltip />
+                      <Line type="monotone" dataKey="creadas" stroke="#82ca9d" />
+                      <Line type="monotone" dataKey="completadas" stroke="#8884d8" />
+                    </LineChart>
+                  </ResponsiveContainer>
+                </div>
+
+                <h4 style={{ marginTop: 12 }}>Tareas recientes</h4>
+                <div className="recent-list">
+                  {recientesData.map(r => (
+                    <div className="recent-item" key={r.id_tarea}>
+                      <div style={{ fontWeight:700 }}>{r.titulo}</div>
+                      <div className="muted">{r.estado} • {r.prioridad} • {r.fecha_vencimiento || 'sin fecha'}</div>
+                    </div>
+                  ))}
+                </div>
+
+                <div style={{ marginTop: 8 }}>
+                  <div>Total: {safeStats.total ?? 0}</div>
+                  <div>Vencidas: {safeStats.vencidas ?? 0}</div>
+                  <div>Hoy: {safeStats.hoy ?? 0}</div>
+                </div>
+              </div>
+            ) : (
+              <div>Cargando estadísticas...</div>
+            )}
           </div>
-        ) : (
-          <div>Cargando estadísticas...</div>
-        )}
+        </div>
       </div>
     </div>
   );

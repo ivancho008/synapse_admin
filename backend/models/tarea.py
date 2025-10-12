@@ -25,7 +25,7 @@ class Tarea(db.Model):
     def to_dict(self):
         return {
             'id_tarea': self.id_tarea,
-            'id_usuario ': self.id_usuario ,
+            'id_usuario': self.id_usuario,
             'titulo': self.titulo,
             'descripcion': self.descripcion,
             'fecha_creacion': self.fecha_creacion.isoformat(),

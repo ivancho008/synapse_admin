@@ -99,6 +99,11 @@ def login():
         except Exception:
             expires = None
         access = create_access_token(identity=u.id_usuario, expires_delta=expires)
+        # Also set Flask-Login session so endpoints protected by login_required work
+        try:
+            login_user(u)
+        except Exception:
+            current_app.logger.info('Could not create Flask-Login session for user %s', email)
         # protect against to_dict() failing if some fields are None
         usuario_data = {}
         try:
@@ -182,18 +187,54 @@ def google_login():
 
 
 @auth_bp.route('/logout')
-@login_required
 def logout():
-    logout_user()
-    return jsonify({'message':'logged out'}), 200
+    """Logout endpoint that handles both Flask-Login sessions and JWT-based clients.
+    For JWT clients there is no server-side token invalidation here; the client should discard the token.
+    """
+    try:
+        # If a Flask-Login session exists, log it out
+        try:
+            if current_user and getattr(current_user, 'is_authenticated', False):
+                logout_user()
+                return jsonify({'message': 'logged out'}), 200
+        except Exception:
+            current_app.logger.info('No active Flask-Login session to logout')
+
+        # For JWT clients, simply return success (stateless tokens)
+        return jsonify({'message': 'logged out (stateless)'}), 200
+    except Exception:
+        current_app.logger.exception('Error during logout')
+        return jsonify({'error': 'internal_server_error', 'message': 'An internal error occurred'}), 500
 
 
 @auth_bp.route('/dashboard')
-@login_required
 def dashboard():
-    # Simple protected endpoint
-    u = current_user
-    return jsonify({'message':'welcome', 'user': u.to_dict()}), 200
+    """Protected dashboard endpoint accepting either JWT or Flask-Login session.
+    Priority: JWT (Authorization header) -> Flask-Login session fallback.
+    """
+    try:
+        # Try JWT first
+        from flask_jwt_extended import verify_jwt_in_request, get_jwt_identity
+        try:
+            verify_jwt_in_request(optional=True)
+            id_usuario = get_jwt_identity()
+        except Exception:
+            id_usuario = None
+
+        if id_usuario:
+            u = Usuario.get_usuario_by_id(id_usuario)
+            if not u:
+                return jsonify({'error': 'not_found', 'message': 'Usuario no encontrado'}), 404
+            return jsonify({'message': 'welcome', 'user': u.to_dict()}), 200
+
+        # Fallback to Flask-Login session
+        if current_user and getattr(current_user, 'is_authenticated', False):
+            return jsonify({'message': 'welcome', 'user': current_user.to_dict()}), 200
+
+        return jsonify({'error': 'unauthorized', 'message': 'Authentication required'}), 401
+    except Exception:
+        current_app.logger.exception('Error in dashboard endpoint')
+        return jsonify({'error': 'internal_server_error', 'message': 'An internal error occurred'}), 500
 
 
 @auth_bp.route('/oauth_status')

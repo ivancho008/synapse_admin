@@ -9,7 +9,6 @@ import PublicRoute from './components/PublicRoute';
 import AuthModal from './components/AuthModal';
 import Navbar from './components/Navbar';
 import Footer from './components/Footer';
-import Topbar from './components/Topbar';
 import { logout as doLogout, getUsuario } from './services/auth';
 
 
@@ -24,8 +23,17 @@ export default function App(){
   const closeAuth = () => setAuthOpen(false);
 
   const handleLogout = () => {
+    // central logout handler: clear local user state and perform service logout
     setAuthOpen(false);
-    try { doLogout(); } catch (e) { window.location.href = '/'; }
+    try {
+      doLogout();
+    } catch (e) {
+      // fallback to full redirect if service logout fails
+      window.location.href = '/';
+      return;
+    }
+    setUsuario(null);
+    try { nav('/', { replace: true }); } catch (e) { /* ignore */ }
   };
 
   const onAuthSuccess = (fromMode) => {
@@ -43,11 +51,7 @@ export default function App(){
   return (
     <>
   <div className="app-debug-banner">APP RENDER OK</div>
-  {/* Oculta la barra superior en la ruta raíz (Home) si el usuario lo desea */}
-  {location.pathname !== '/' && (
-    <Topbar user={usuario} onAuthClick={openAuth} onLogout={() => { doLogout(); setUsuario(null); handleLogout(); }} />
-  )}
-  <Navbar onAuthClick={openAuth} onLogout={() => { doLogout(); setUsuario(null); handleLogout(); }} />
+  <Navbar user={usuario} onAuthClick={openAuth} onLogout={handleLogout} />
   <AuthModal open={authOpen} mode={authMode} onClose={closeAuth} onAuthSuccess={onAuthSuccess} openAuth={openAuth} />
 
       <Routes>

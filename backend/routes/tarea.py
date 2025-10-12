@@ -87,14 +87,25 @@ def create_tarea():
                 return jsonify({'error': 'Formato de fecha inválido (YYYY-MM-DD)'}), 400
 
         # Creación de la tarea
+        prioridad = (data.get('prioridad') or 'baja').lower()
+        if prioridad not in ['baja', 'media', 'alta']:
+            return jsonify({'error': 'Prioridad inválida'}), 400
+
+        estado = data.get('estado') or 'Pendiente'
+        # Normalize possible lower/upper cases
+        if isinstance(estado, str):
+            estado = estado[0].upper() + estado[1:] if len(estado) > 1 else estado
+        if not Tarea.verificar_estado_valido(estado):
+            return jsonify({'error': 'Estado inválido'}), 400
+
         nueva_tarea = Tarea(
             id_usuario=id_usuario,
             id_sala=id_sala,
             titulo=data['titulo'],
             descripcion=data.get('descripcion'),
             fecha_vencimiento=fecha_vencimiento,
-            prioridad=data.get('prioridad', 'baja'),
-            estado=data.get('estado', 'Pendiente'),
+            prioridad=prioridad,
+            estado=estado,
             comentario=data.get('comentario')
         )
 
@@ -125,10 +136,18 @@ def update_tarea(id_tarea):
             tarea.titulo = data['titulo']
         if 'descripcion' in data:
             tarea.descripcion = data['descripcion']
-        if 'prioridad' in data and data['prioridad'] in ['baja', 'media', 'alta']:
-            tarea.prioridad = data['prioridad']
-        if 'estado' in data and data['estado'] in ['Pendiente', 'EnProgreso', 'EnEspera', 'Completado']:
-            tarea.estado = data['estado']
+        if 'prioridad' in data:
+            pr = (data.get('prioridad') or '').lower()
+            if pr not in ['baja', 'media', 'alta']:
+                return jsonify({'error': 'Prioridad inválida'}), 400
+            tarea.prioridad = pr
+        if 'estado' in data:
+            es = data.get('estado')
+            if isinstance(es, str):
+                es = es[0].upper() + es[1:] if len(es) > 1 else es
+            if not Tarea.verificar_estado_valido(es):
+                return jsonify({'error': 'Estado inválido'}), 400
+            tarea.estado = es
         if 'comentario' in data:
             tarea.comentario = data['comentario']
         if 'fecha_vencimiento' in data:

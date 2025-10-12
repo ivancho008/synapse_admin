@@ -5,6 +5,7 @@ import isotipo from "../static/IMG/isotipo.png";
 
 export default function Navbar({ user, onAuthClick, onLogout }) {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const [openProfile, setOpenProfile] = useState(false);
   const [expanded, setExpanded] = useState(false); // expand sidebar on hover (desktop)
   const location = useLocation();
 
@@ -61,13 +62,20 @@ export default function Navbar({ user, onAuthClick, onLogout }) {
               </button>
             </>
           ) : (
-            <>
-              <Link to="/perfil" className="sidebar-link"><User size={18} /><span className="link-label">Mi Cuenta</span></Link>
-              <button onClick={onLogout} className="btn-register">
-                <User size={16} className="btn-icon" />
-                <span className="btn-label">Salir</span>
+            <div style={{ position: 'relative' }}>
+              <button onClick={() => setOpenProfile(s => !s)} className="btn-register" aria-expanded={openProfile} aria-haspopup="true" style={{ display: 'flex', gap: 8, alignItems: 'center', justifyContent: 'flex-start' }}>
+                <div style={{ width:28, height:28, borderRadius:999, background:'#7c3aed', color:'#fff', display:'flex', alignItems:'center', justifyContent:'center', fontWeight:700 }}>{(user?.Username || user?.nombre || user?.correo || 'U').charAt(0).toUpperCase()}</div>
+                <span className="btn-label" style={{ textAlign: 'left' }}>{user?.Username || user?.nombre || user?.correo}</span>
               </button>
-            </>
+
+              {openProfile && (
+                <div style={{ position: 'absolute', right: 0, bottom: '48px', background:'#fff', borderRadius:8, boxShadow:'0 8px 30px rgba(2,6,23,0.12)', overflow:'hidden', minWidth:180 }}>
+                  <Link to="/perfil" onClick={() => setOpenProfile(false)} style={{ display:'block', padding:'10px 12px', textDecoration:'none', color:'#111827' }}>Perfil</Link>
+                  <Link to="/config" onClick={() => setOpenProfile(false)} style={{ display:'block', padding:'10px 12px', textDecoration:'none', color:'#111827' }}>Configuración</Link>
+                  <button onClick={() => { setOpenProfile(false); onLogout && onLogout(); }} style={{ display:'block', width:'100%', textAlign:'left', padding:'10px 12px', border:'none', background:'transparent', cursor:'pointer', color:'#ef4444' }}>Cerrar Sesión</button>
+                </div>
+              )}
+            </div>
           )}
         </div>
       </aside>

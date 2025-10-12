@@ -1,8 +1,17 @@
 #apy.py
 from flask import Flask, jsonify, request, session
-from .extensions import db, migrate, jwt, login_manager
 from flask_cors import CORS
-from .config import Config
+
+# Support running this file both as a package (python -m backend.app)
+# and directly as a script (python app.py). Try relative imports first,
+# and fall back to local imports when executed as a script.
+try:
+    from .extensions import db, migrate, jwt, login_manager
+    from .config import Config
+except Exception:
+    # running as script: import modules from current directory
+    from extensions import db, migrate, jwt, login_manager
+    from config import Config
 import os
 import logging
 from logging.handlers import RotatingFileHandler
@@ -56,10 +65,14 @@ def create_app():
         return jsonify({"error": "token_expired", "message": "The token has expired"}), 401
 
     # import models to register with SQLAlchemy
-    from .models import usuario, sala, tarea, usuario_sala
-
-    # register blueprints
-    from .routes import auth, tarea as tarea_bp, sala as sala_bp
+    try:
+        from .models import usuario, sala, tarea, usuario_sala
+        # register blueprints
+        from .routes import auth, tarea as tarea_bp, sala as sala_bp
+    except Exception:
+        # fallback when running as script
+        import models as usuario_module  # noqa: F401
+        from routes import auth, tarea as tarea_bp, sala as sala_bp
     # register auth blueprint first (it may register OAuth blueprints internally)
     app.register_blueprint(auth.auth_bp, url_prefix="/auth")
     # try to register Google OAuth blueprint if available and configured

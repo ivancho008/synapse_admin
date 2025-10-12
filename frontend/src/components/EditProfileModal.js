@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { X, Upload } from 'lucide-react';
+import { X, Upload, Trash2 } from 'lucide-react';
 import api from '../services/api';
 
 export default function EditProfileModal({ open, onClose, usuario, onUpdated }) {
@@ -36,6 +36,28 @@ export default function EditProfileModal({ open, onClose, usuario, onUpdated }) 
     
     setForm(prev => ({ ...prev, avatar: f }));
     setAvatarPreview(URL.createObjectURL(f));
+  };
+
+  const handleRemoveNow = async () => {
+    if (!window.confirm('¿Eliminar la foto de perfil?')) return;
+    try {
+      setSaving(true);
+      const fd = new FormData();
+      fd.append('remove_avatar', '1');
+      const res = await api.put('/auth/me', fd);
+      // clear local preview and form
+      setAvatarPreview(null);
+      setForm(f => ({ ...f, avatar: null, remove_avatar: false }));
+      try {
+        localStorage.setItem('synapse_usuario', JSON.stringify(res.data));
+      } catch (e) {}
+      onUpdated && onUpdated(res.data);
+    } catch (e) {
+      console.error('Error removing avatar:', e);
+      alert('No se pudo eliminar la foto');
+    } finally {
+      setSaving(false);
+    }
   };
 
   const handleSave = async () => {
@@ -393,13 +415,8 @@ export default function EditProfileModal({ open, onClose, usuario, onUpdated }) 
                       {(avatarPreview || usuario?.avatar_url) && (
                         <button
                           type="button"
-                          onClick={() => {
-                            // clear local preview and mark removal
-                            setForm(f => ({ ...f, avatar: null }));
-                            setAvatarPreview(null);
-                            // mark removal by setting a flag in form state
-                            setForm(f => ({ ...f, remove_avatar: true }));
-                          }}
+                          onClick={handleRemoveNow}
+                          disabled={saving}
                           style={{
                             position: 'absolute',
                             top: 6,
@@ -408,12 +425,15 @@ export default function EditProfileModal({ open, onClose, usuario, onUpdated }) 
                             color: 'white',
                             border: 'none',
                             borderRadius: 6,
-                            padding: '4px 6px',
+                            padding: '6px',
                             cursor: 'pointer',
-                            fontSize: 12
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'center'
                           }}
+                          title="Eliminar foto"
                         >
-                          Eliminar
+                          <Trash2 size={14} />
                         </button>
                       )}
                     </div>

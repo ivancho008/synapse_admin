@@ -17,6 +17,13 @@ class Usuario(UserMixin, db.Model):
     activo = db.Column(db.Boolean, default=True)
     fecha_registro = db.Column(db.DateTime, default=datetime.utcnow)
     rol_id = db.Column(db.Integer, default=2)
+    # additional profile fields
+    nombre_completo = db.Column(db.String(200), nullable=True)
+    telefono = db.Column(db.String(60), nullable=True)
+    ubicacion = db.Column(db.String(200), nullable=True)
+    fecha_nacimiento = db.Column(db.Date, nullable=True)
+    descripcion = db.Column(db.Text, nullable=True)
+    avatar = db.Column(db.String(256), nullable=True)
 
     def set_password(self, password):
         self.password_hash = generate_password_hash(password)
@@ -41,10 +48,17 @@ class Usuario(UserMixin, db.Model):
         return {
             'id_usuario': self.id_usuario,
             'Username': self.Username,
+            'nombre_completo': self.nombre_completo,
             'correo': self.correo,
+            'fecha_nacimiento': (self.fecha_nacimiento.isoformat() if self.fecha_nacimiento else None),
+            'descripcion': self.descripcion,
+            'telefono': self.telefono,
+            'ubicacion': self.ubicacion,
             'activo': self.activo,
             'fecha_registro': fecha,
-            'rol_id': self.rol_id
+            'rol_id': self.rol_id,
+            'avatar': self.avatar,
+            'avatar_url': (f"/static/avatars/{self.avatar}" if self.avatar else None)
         }
 
     @staticmethod

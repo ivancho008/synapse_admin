@@ -9,6 +9,15 @@ import {
 
 const COLORS = ['#0088FE', '#00C49F', '#FFBB28', '#FF8042']; 
 
+// deterministic color per task id (HSL based on id hash) to give each task a unique color
+function colorForId(id) {
+  const s = id?.toString() || '';
+  let hash = 0;
+  for (let i = 0; i < s.length; i++) hash = (hash << 5) - hash + s.charCodeAt(i);
+  const hue = Math.abs(hash) % 360;
+  return `hsl(${hue} 70% 50%)`;
+}
+
 export default function Dashboard() {
   const usuario = getUsuario(); 
   const [tareas, setTareas] = useState([]); 
@@ -108,18 +117,43 @@ export default function Dashboard() {
   const porPrioridad = safeStats.por_prioridad || { alta: 0, media: 0, baja: 0 };
   const safeTareas = Array.isArray(tareas) ? tareas : [];
 
+  // Build a color map for tasks
+  const taskColors = {};
+  safeTareas.forEach(t => { taskColors[t.id_tarea] = colorForId(t.id_tarea); });
+
+  // Group tasks by estado and count priorities for stacked bar
+  const estadoOrder = ['Pendiente', 'EnProgreso', 'EnEspera', 'Completado'];
+  const prioridadKeys = ['alta', 'media', 'baja'];
+  const grouped = {};
+  estadoOrder.forEach(e => { grouped[e] = { estado: e, alta: 0, media: 0, baja: 0 }; });
+  safeTareas.forEach(t => {
+    const e = t.estado || 'Pendiente';
+    const p = (t.prioridad || 'baja').toLowerCase();
+    if (!grouped[e]) grouped[e] = { estado: e, alta: 0, media: 0, baja: 0 };
+    if (prioridadKeys.includes(p)) grouped[e][p] = (grouped[e][p] || 0) + 1;
+  });
+  const groupedData = Object.values(grouped);
+
+  // Data for per-task bars (each task gets a bar of value 1, colored uniquely)
+  // Sort tasks by estado then prioridad to 'reorganize' them visually
+  const priorityRank = { alta: 0, media: 1, baja: 2 };
+  const estadoRank = { Pendiente: 0, EnProgreso: 1, EnEspera: 2, Completado: 3 };
+  const taskBars = safeTareas.slice().sort((a,b) => {
+    const ea = estadoRank[a.estado] ?? 99; const eb = estadoRank[b.estado] ?? 99;
+    if (ea !== eb) return ea - eb;
+    const pa = priorityRank[(a.prioridad||'baja').toLowerCase()] ?? 9; const pb = priorityRank[(b.prioridad||'baja').toLowerCase()] ?? 9;
+    if (pa !== pb) return pa - pb;
+    return (a.titulo || '').localeCompare(b.titulo || '');
+  }).map(t => ({ id: t.id_tarea, titulo: t.titulo || ('#' + t.id_tarea), count: 1, color: taskColors[t.id_tarea] }));
+
   return (
     <div className="dashboard-root">
       <div className="dashboard-grid">
         <div className="dashboard-left">
           <div className="left-form card">
             {/* Header */}
-            <div className="header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', backgroundColor: '#f3eefe', padding: '10px 14px', borderRadius: 8 }}>
+            <div className="header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: 'var(--primary-gradient)', padding: '10px 14px', borderRadius: 8, color: '#ffffff' }}>
               <h2 style={{ margin: 0 }}>Tareas</h2>
-              <div>
-                <strong>{usuario?.Username || usuario?.username || usuario?.correo}</strong>
-                <button onClick={() => { logout(); window.location.href = '/login'; }} style={{ marginLeft: 8 }}>Cerrar sesión</button>
-              </div>
             </div>
 
             <form onSubmit={handleCreateOrUpdate} style={{ marginTop: 12 }}>
@@ -153,25 +187,7 @@ export default function Dashboard() {
               </div>
             </form>
 
-            <div style={{ marginTop: 18 }}>
-              <h3>Filtros</h3>
-              <div className="filters-row">
-                <select value={filters.estado} onChange={e => { setFilters({ ...filters, estado: e.target.value }); }}>
-                  <option value="">Todos estados</option>
-                  <option value="Pendiente">Pendiente</option>
-                  <option value="EnProgreso">EnProgreso</option>
-                  <option value="EnEspera">EnEspera</option>
-                  <option value="Completado">Completado</option>
-                </select>
-                <select value={filters.prioridad} onChange={e => { setFilters({ ...filters, prioridad: e.target.value }); }}>
-                  <option value="">Todas prioridades</option>
-                  <option value="alta">alta</option>
-                  <option value="media">media</option>
-                  <option value="baja">baja</option>
-                </select>
-                <button onClick={fetchAll}>Aplicar</button>
-              </div>
-            </div>
+            
 
             {loading ? (
               <div style={{ marginTop: 12 }}>Cargando tareas...</div>
@@ -221,9 +237,16 @@ export default function Dashboard() {
                 <div className="chart-wrap" style={{ marginBottom: 12 }}>
                   <ResponsiveContainer width="100%" height="100%">
                     <PieChart>
-                      <Pie data={[{ name: 'Pendientes', value: safeStats.pendientes || 0 },{ name: 'En Progreso', value: safeStats.en_progreso || 0 },{ name: 'En Espera', value: safeStats.en_espera || 0 },{ name: 'Completadas', value: safeStats.completadas || 0 }]} dataKey="value" nameKey="name" outerRadius={70}>
-                        {['Pendientes', 'EnProgreso', 'EnEspera', 'Completadas'].map((k, i) => (<Cell key={i} fill={COLORS[i % COLORS.length]} />))}
-                      </Pie>
+                      <Pie
+                        data={[{ name: 'Pendientes', value: safeStats.pendientes || 0 },{ name: 'En Progreso', value: safeStats.en_progreso || 0 },{ name: 'En Espera', value: safeStats.en_espera || 0 },{ name: 'Completadas', value: safeStats.completadas || 0 }]}
+                        dataKey="value"
+                        nameKey="name"
+                        outerRadius={70}
+                        isAnimationActive={true}
+                        animationDuration={800}
+                      >
+                          {['Pendientes', 'EnProgreso', 'EnEspera', 'Completadas'].map((k, i) => (<Cell key={i} fill={COLORS[i % COLORS.length]} />))}
+                        </Pie>
                       <Tooltip />
                     </PieChart>
                   </ResponsiveContainer>
@@ -231,13 +254,41 @@ export default function Dashboard() {
 
                 <h4>Por prioridad</h4>
                 <ResponsiveContainer width="100%" height={120}>
-                  <BarChart data={[{ name: 'alta', value: porPrioridad.alta || 0 },{ name: 'media', value: porPrioridad.media || 0 },{ name: 'baja', value: porPrioridad.baja || 0 }]}>
+                  <BarChart data={[{ name: 'alta', value: porPrioridad.alta || 0 },{ name: 'media', value: porPrioridad.media || 0 },{ name: 'baja', value: porPrioridad.baja || 0 }]} isAnimationActive={true} animationDuration={700}>
                     <XAxis dataKey="name" />
                     <YAxis />
                     <Tooltip />
                     <Bar dataKey="value" fill="#8884d8" />
                   </BarChart>
                 </ResponsiveContainer>
+
+                {/* New: Stacked bar by Estado with prioridad stacks */}
+                <h4 style={{ marginTop: 12 }}>Por estado y prioridad</h4>
+                <ResponsiveContainer width="100%" height={160}>
+                  <BarChart data={groupedData} margin={{ left: 8, right: 8 }} isAnimationActive={true} animationDuration={700}>
+                    <XAxis dataKey="estado" />
+                    <YAxis allowDecimals={false} />
+                    <Tooltip />
+                    <Bar dataKey="alta" stackId="a" fill="#ef4444" />
+                    <Bar dataKey="media" stackId="a" fill="#f59e0b" />
+                    <Bar dataKey="baja" stackId="a" fill="#60a5fa" />
+                  </BarChart>
+                </ResponsiveContainer>
+
+                {/* New: Per-task colored bars (scrollable) to display many tasks with unique colors */}
+                <h4 style={{ marginTop: 12 }}>Tareas (por estado/prioridad) — colores por tarea</h4>
+                <div style={{ maxHeight: 220, overflowY: 'auto', paddingRight: 8 }}>
+                  <ResponsiveContainer width="100%" height={Math.min(320, taskBars.length * 28)}>
+                    <BarChart layout="vertical" data={taskBars} margin={{ left: 8, right: 24 }} isAnimationActive={true} animationDuration={600}>
+                      <XAxis type="number" hide domain={[0, 1]} />
+                      <YAxis dataKey="titulo" type="category" width={140} tick={{ fontSize: 12 }} />
+                      <Tooltip />
+                      <Bar dataKey="count">
+                        {taskBars.map((t, i) => (<Cell key={t.id} fill={t.color} />))}
+                      </Bar>
+                    </BarChart>
+                  </ResponsiveContainer>
+                </div>
 
                 <h4 style={{ marginTop: 12 }}>Actividad mensual</h4>
                 <div className="chart-wrap">

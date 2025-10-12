@@ -3,6 +3,7 @@ from flask import Blueprint, request, jsonify, current_app, redirect, url_for
 from ..extensions import db, login_manager
 from flask import session
 from datetime import datetime
+import os
 from ..models.usuario import Usuario
 from flask_jwt_extended import create_access_token, jwt_required
 from datetime import timedelta
@@ -131,6 +132,80 @@ def me():
         return jsonify(u.to_dict()), 200
     except Exception:
         current_app.logger.exception('Error in /me endpoint')
+        return jsonify({'error': 'internal_server_error', 'message': 'An internal error occurred'}), 500
+
+
+@auth_bp.route('/me', methods=['PUT', 'PATCH'])
+@jwt_required()
+def update_me():
+    try:
+        from flask_jwt_extended import get_jwt_identity
+        id_usuario = get_jwt_identity()
+        u = Usuario.get_usuario_by_id(id_usuario)
+        if not u:
+            return jsonify({'error': 'not_found', 'message': 'Usuario no encontrado'}), 404
+
+        # Accept multipart/form-data for avatar uploads and form fields
+        username = request.form.get('Username') or request.form.get('username')
+        nombre_completo = request.form.get('nombre_completo') or request.form.get('name')
+        correo = request.form.get('correo') or request.form.get('email')
+        telefono = request.form.get('telefono')
+        ubicacion = request.form.get('ubicacion')
+        fecha_nacimiento = request.form.get('fecha_nacimiento')
+        descripcion = request.form.get('descripcion')
+
+        if username:
+            u.Username = username
+        if nombre_completo is not None:
+            u.nombre_completo = nombre_completo
+        if telefono is not None:
+            u.telefono = telefono
+        if ubicacion is not None:
+            u.ubicacion = ubicacion
+        if fecha_nacimiento is not None:
+            try:
+                from datetime import date
+                # expect ISO format yyyy-mm-dd
+                parts = fecha_nacimiento.split('-')
+                if len(parts) == 3:
+                    u.fecha_nacimiento = date(int(parts[0]), int(parts[1]), int(parts[2]))
+            except Exception:
+                current_app.logger.info('Invalid fecha_nacimiento format provided for user %s', u.id_usuario)
+        if descripcion is not None:
+            u.descripcion = descripcion
+        if correo:
+            # ensure email uniqueness across users
+            other = Usuario.query.filter(Usuario.correo == correo, Usuario.id_usuario != u.id_usuario).first()
+            if other:
+                return jsonify({'error': 'conflict', 'message': 'email already in use'}), 409
+            u.correo = correo
+
+        # Handle avatar upload
+        avatar_file = None
+        if 'avatar' in request.files:
+            avatar_file = request.files.get('avatar')
+        elif request.files:
+            # fallback to first file
+            avatar_file = next(iter(request.files.values()))
+
+        if avatar_file and avatar_file.filename:
+            # create avatars folder under backend/static/avatars
+            avatars_dir = os.path.join(os.path.dirname(__file__), '..', 'static', 'avatars')
+            avatars_dir = os.path.abspath(avatars_dir)
+            os.makedirs(avatars_dir, exist_ok=True)
+            # sanitize filename a bit
+            filename = f"{u.id_usuario}_{int(datetime.utcnow().timestamp())}_{os.path.basename(avatar_file.filename)}"
+            dest = os.path.join(avatars_dir, filename)
+            avatar_file.save(dest)
+            # store filename in DB
+            u.avatar = filename
+
+        db.session.add(u)
+        db.session.commit()
+
+        return jsonify(u.to_dict()), 200
+    except Exception:
+        current_app.logger.exception('Error in update /me endpoint')
         return jsonify({'error': 'internal_server_error', 'message': 'An internal error occurred'}), 500
 
 

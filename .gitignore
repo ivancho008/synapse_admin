@@ -6,3 +6,4 @@ logs/
 .env.*
 .venv/
 backend/venv/
+client_secret_*.json

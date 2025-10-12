@@ -76,15 +76,29 @@ export default function Profile() {
     }
   };
 
+  const handleRemoveAvatar = async () => {
+    if (!usuario) return;
+    if (!window.confirm('¿Eliminar la foto de perfil?')) return;
+    try {
+      const fd = new FormData();
+      fd.append('remove_avatar', '1');
+      const res = await api.put('/auth/me', fd);
+      setUsuario(res.data);
+      try { localStorage.setItem('synapse_usuario', JSON.stringify(res.data)); } catch(e){}
+    } catch (e) {
+      console.error('Error eliminando avatar:', e);
+      alert('No se pudo eliminar la foto');
+    }
+  };
+
   const handleDescripcionBlur = async () => {
     if (!usuario) return;
     
     try {
       const fd = new FormData();
       fd.append('descripcion', usuario.descripcion || '');
-      const res = await api.put('/auth/me', fd, {
-        headers: { 'Content-Type': 'multipart/form-data' }
-      });
+      // Let axios set the Content-Type and boundary for FormData
+      const res = await api.put('/auth/me', fd);
       setUsuario(res.data);
       try {
         localStorage.setItem('synapse_usuario', JSON.stringify(res.data));
@@ -203,20 +217,45 @@ export default function Profile() {
                   fontWeight: 700,
                   border: '3px solid rgba(255, 255, 255, 0.5)'
                 }}>
-                  {usuario?.avatar_url ? (
-                    <img
-                      src={usuario.avatar_url}
-                      alt="avatar"
-                      style={{
-                        width: '100%',
-                        height: '100%',
-                        objectFit: 'cover',
-                        borderRadius: '50%'
-                      }}
-                    />
-                  ) : (
-                    getInitials(displayName)
-                  )}
+                  <div style={{position:'relative', width:'100%', height:'100%'}}>
+                    {usuario?.avatar_url ? (
+                      <img
+                        src={usuario.avatar_url}
+                        alt="avatar"
+                        style={{
+                          width: '100%',
+                          height: '100%',
+                          objectFit: 'cover',
+                          borderRadius: '50%'
+                        }}
+                      />
+                    ) : (
+                      getInitials(displayName)
+                    )}
+                    {usuario?.avatar_url && (
+                      <button
+                        onClick={handleRemoveAvatar}
+                        style={{
+                          position: 'absolute',
+                          top: -8,
+                          right: -8,
+                          background: '#fff',
+                          border: '1px solid #e5e7eb',
+                          borderRadius: 999,
+                          width: 28,
+                          height: 28,
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          cursor: 'pointer',
+                          boxShadow: '0 2px 6px rgba(0,0,0,0.08)'
+                        }}
+                        title="Eliminar foto"
+                      >
+                        ×
+                      </button>
+                    )}
+                  </div>
                 </div>
                 <div>
                   <h2 style={{ margin: 0, fontSize: 28, fontWeight: 700 }}>

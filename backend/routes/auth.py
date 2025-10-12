@@ -180,6 +180,10 @@ def update_me():
                 return jsonify({'error': 'conflict', 'message': 'email already in use'}), 409
             u.correo = correo
 
+        # Prepare avatars directory path
+        avatars_dir = os.path.join(os.path.dirname(__file__), '..', 'static', 'avatars')
+        avatars_dir = os.path.abspath(avatars_dir)
+
         # Handle avatar upload
         avatar_file = None
         if 'avatar' in request.files:
@@ -190,8 +194,6 @@ def update_me():
 
         if avatar_file and avatar_file.filename:
             # create avatars folder under backend/static/avatars
-            avatars_dir = os.path.join(os.path.dirname(__file__), '..', 'static', 'avatars')
-            avatars_dir = os.path.abspath(avatars_dir)
             os.makedirs(avatars_dir, exist_ok=True)
             # sanitize filename a bit
             filename = f"{u.id_usuario}_{int(datetime.utcnow().timestamp())}_{os.path.basename(avatar_file.filename)}"
@@ -199,6 +201,18 @@ def update_me():
             avatar_file.save(dest)
             # store filename in DB
             u.avatar = filename
+
+        # Handle explicit removal of avatar from frontend
+        remove_avatar = request.form.get('remove_avatar') or request.form.get('removeAvatar')
+        if remove_avatar and str(remove_avatar).lower() in ('1', 'true', 'yes', 'on'):
+            try:
+                if u.avatar:
+                    existing = os.path.join(avatars_dir, u.avatar)
+                    if os.path.exists(existing):
+                        os.remove(existing)
+                u.avatar = None
+            except Exception:
+                current_app.logger.exception('Failed to remove avatar file for user %s', u.id_usuario)
 
         db.session.add(u)
         db.session.commit()

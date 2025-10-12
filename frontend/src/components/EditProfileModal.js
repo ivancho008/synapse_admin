@@ -50,10 +50,11 @@ export default function EditProfileModal({ open, onClose, usuario, onUpdated }) 
       if (form.fecha_nacimiento) fd.append('fecha_nacimiento', form.fecha_nacimiento);
       if (form.descripcion) fd.append('descripcion', form.descripcion);
       if (form.avatar) fd.append('avatar', form.avatar);
+  // If user marked remove_avatar, include that flag so backend can delete existing file
+  if (form.remove_avatar) fd.append('remove_avatar', '1');
 
-      const res = await api.put('/auth/me', fd, {
-        headers: { 'Content-Type': 'multipart/form-data' }
-      });
+      // Don't set Content-Type manually so the browser can add the multipart boundary
+      const res = await api.put('/auth/me', fd);
 
       // Try to fetch fresh user data from the server (in case PUT returns partial data)
       let fresh = res.data;
@@ -374,19 +375,48 @@ export default function EditProfileModal({ open, onClose, usuario, onUpdated }) 
                       boxShadow: '0 4px 12px rgba(102, 126, 234, 0.2)'
                     }}
                   >
-                    {avatarPreview ? (
-                      <img
-                        src={avatarPreview}
-                        alt="avatar"
-                        style={{
-                          width: '100%',
-                          height: '100%',
-                          objectFit: 'cover'
-                        }}
-                      />
-                    ) : (
-                      getInitials(form.Username || usuario?.Username)
-                    )}
+                    <div style={{position: 'relative', width: '100%', height: '100%'}}>
+                      {avatarPreview ? (
+                        <img
+                          src={avatarPreview}
+                          alt="avatar"
+                          style={{
+                            width: '100%',
+                            height: '100%',
+                            objectFit: 'cover'
+                          }}
+                        />
+                      ) : (
+                        <div style={{width: '100%', height: '100%', display:'flex',alignItems:'center',justifyContent:'center'}}>{getInitials(form.Username || usuario?.Username)}</div>
+                      )}
+                      {/* Small delete button top-right */}
+                      {(avatarPreview || usuario?.avatar_url) && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            // clear local preview and mark removal
+                            setForm(f => ({ ...f, avatar: null }));
+                            setAvatarPreview(null);
+                            // mark removal by setting a flag in form state
+                            setForm(f => ({ ...f, remove_avatar: true }));
+                          }}
+                          style={{
+                            position: 'absolute',
+                            top: 6,
+                            right: 6,
+                            background: 'rgba(0,0,0,0.6)',
+                            color: 'white',
+                            border: 'none',
+                            borderRadius: 6,
+                            padding: '4px 6px',
+                            cursor: 'pointer',
+                            fontSize: 12
+                          }}
+                        >
+                          Eliminar
+                        </button>
+                      )}
+                    </div>
                   </div>
 
                   <label

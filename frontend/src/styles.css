@@ -729,8 +729,6 @@ button:active {
     background:var(--primary-gradient); /* Estilo existente */
     padding: 0; /* Estilo existente */
     box-sizing: border-box; /* Estilo existente */
-
-    /* ⭐ PROPIEDAD CLAVE: Ocupa todo el espacio disponible, empujando el footer. */
     flex-grow: 1; 
 }
 

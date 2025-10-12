@@ -6,4 +6,5 @@ logs/
 .env.*
 .venv/
 backend/venv/
-client_secret_*.json
+
+client_secret_130484826871-a78ov6k01ns9fpa2kd6lfefog54fmpnr.apps.googleusercontent.com.json

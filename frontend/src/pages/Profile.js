@@ -54,11 +54,22 @@ export default function Profile() {
     load();
   }, []);
 
-  const getInitials = (name) => {
-    if (!name) return 'U';
-    return name
+  // getInitials: acepta un string o un objeto usuario. Devuelve hasta 2 iniciales en mayúscula.
+  const getInitials = (nameOrUser) => {
+    if (!nameOrUser) return 'U';
+    let str = '';
+    if (typeof nameOrUser === 'string') {
+      str = nameOrUser;
+    } else if (typeof nameOrUser === 'object') {
+      // Priorizar campos comunes
+      str = nameOrUser.nombre_completo || nameOrUser.name || nameOrUser.Username || nameOrUser.username || nameOrUser.email || '';
+    } else {
+      str = String(nameOrUser || '');
+    }
+    if (!str) return 'U';
+    return String(str)
       .split(' ')
-      .map(n => n[0] || '')
+      .map(n => (n && n[0]) ? n[0] : '')
       .join('')
       .substring(0, 2)
       .toUpperCase();
@@ -204,88 +215,87 @@ export default function Profile() {
               alignItems: 'center',
               justifyContent: 'space-between'
             }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 20 }}>
-                <div style={{
-                  width: 80,
-                  height: 80,
-                  borderRadius: '50%',
-                  background: 'rgba(255, 255, 255, 0.3)',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  fontSize: 32,
-                  fontWeight: 700,
-                  border: '3px solid rgba(255, 255, 255, 0.5)'
-                }}>
-                  <div style={{position:'relative', width:'100%', height:'100%'}}>
+              <div style={{ display: 'flex', alignItems: 'center' }}>
+                <div style={{ marginRight: 20, position: 'relative' }}>
+                  <div
+                    style={{
+                      width: 100,
+                      height: 100,
+                      borderRadius: '50%',
+                      overflow: 'hidden',
+                      background: usuario?.avatar_url ? 'transparent' : 'linear-gradient(135deg, #7c3aed 0%, #6d28d9 100%)',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      fontSize: 28,
+                      fontWeight: 800,
+                      color: 'white',
+                      border: '4px solid rgba(255,255,255,0.8)',
+                      boxShadow: '0 10px 30px rgba(16,24,40,0.12)'
+                    }}
+                  >
                     {usuario?.avatar_url ? (
                       <img
                         src={usuario.avatar_url}
                         alt="avatar"
-                        style={{
-                          width: '100%',
-                          height: '100%',
-                          objectFit: 'cover',
-                          borderRadius: '50%'
-                        }}
+                        style={{ width: '100%', height: '100%', objectFit: 'cover' }}
                       />
                     ) : (
-                      getInitials(displayName)
-                    )}
-                    {usuario?.avatar_url && (
-                      <button
-                        onClick={handleRemoveAvatar}
-                        style={{
-                          position: 'absolute',
-                          top: -8,
-                          right: -8,
-                          background: '#fff',
-                          border: '1px solid #e5e7eb',
-                          borderRadius: 999,
-                          width: 28,
-                          height: 28,
-                          display: 'flex',
-                          alignItems: 'center',
-                          justifyContent: 'center',
-                          cursor: 'pointer',
-                          boxShadow: '0 2px 6px rgba(0,0,0,0.08)'
-                        }}
-                        title="Eliminar foto"
-                      >
-                        {/* trash icon */}
-                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M3 6h18" stroke="#6b21a8" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/><path d="M8 6v12a2 2 0 0 0 2 2h4a2 2 0 0 0 2-2V6" stroke="#6b21a8" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/><path d="M10 11v6" stroke="#6b21a8" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/><path d="M14 11v6" stroke="#6b21a8" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/><path d="M9 6l1-2h4l1 2" stroke="#6b21a8" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/></svg>
-                      </button>
+                      <span>{getInitials(usuario)}</span>
                     )}
                   </div>
+                  {usuario?.avatar_url && (
+                    <button
+                      onClick={handleRemoveAvatar}
+                      title="Eliminar foto"
+                      style={{
+                        position: 'absolute',
+                        top: 6,
+                        right: 6,
+                        width: 28,
+                        height: 28,
+                        borderRadius: '50%',
+                        border: '1px solid #f3e8ff',
+                        background: 'white',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        padding: 0,
+                        cursor: 'pointer',
+                        boxShadow: '0 6px 14px rgba(16,24,40,0.08)'
+                      }}
+                    >
+                      <Trash2 size={14} color="#6b21a8" />
+                    </button>
+                  )}
                 </div>
+
                 <div>
-                  <h2 style={{ margin: 0, fontSize: 28, fontWeight: 700 }}>
-                    {displayName}
-                  </h2>
-                  <p style={{ margin: '4px 0 0 0', opacity: 0.9, fontSize: 14 }}>
-                    {displayEmail}
-                  </p>
+                  <div style={{ fontSize: 20, fontWeight: 800 }}>{displayName}</div>
+                  <div style={{ color: 'rgba(255,255,255,0.9)', fontSize: 14 }}>{displayEmail}</div>
                 </div>
               </div>
-              <button
-                onClick={() => setModalOpen(true)}
-                style={{
-                  background: 'rgba(255, 255, 255, 0.9)',
-                  border: 'none',
-                  padding: '10px 20px',
-                  borderRadius: 10,
-                  cursor: 'pointer',
-                  fontWeight: 600,
-                  color: '#a855f7',
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: 8,
-                  fontSize: 14
-                }}
-              >
-                <Edit2 size={16} />
-                Editar Perfil
-              </button>
+
+              <div>
+                <button
+                  onClick={() => setModalOpen(true)}
+                  style={{
+                    background: 'rgba(255,255,255,0.12)',
+                    border: 'none',
+                    padding: '10px 16px',
+                    borderRadius: 10,
+                    color: 'white',
+                    cursor: 'pointer',
+                    fontWeight: 700,
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: 8
+                  }}
+                >
+                  <Edit2 size={16} />
+                  Editar perfil
+                </button>
+              </div>
             </div>
           </div>
 

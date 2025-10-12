@@ -1,6 +1,5 @@
 import React, { useEffect, useState } from 'react';
 import { Clock, Leaf, CheckCircle, Star, Users, User, Target, TrendingUp } from 'lucide-react';
-import Navbar from '../components/Navbar';
 import api from '../services/api';
 
 export default function HomePage({ user, onAuthClick }) {
@@ -66,7 +65,6 @@ export default function HomePage({ user, onAuthClick }) {
 
   return (
     <>
-      <Navbar user={user} onAuthClick={onAuthClick} />
       <main className="main-with-sidebar">
         <div className="content-frame">
           <div className="homepage-root">

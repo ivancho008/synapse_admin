@@ -29,6 +29,7 @@ export default function Navbar({ user, onAuthClick, onLogout }) {
             <img src={isotipo} alt="Logo" className="logo-img" />
             <span className="logo-text">Synapse</span>
           </Link>
+          {/* user info moved to Topbar */}
         </div>
 
         <nav>

@@ -28,8 +28,13 @@ set DATABASE_URL=mysql+pymysql://root:123456789@localhost:3307/synapse_example
 ⚠️ Asegúrate de NO tener espacios en la ruta (como C:\Git Hub). Usa comillas o mueve el proyecto a una ruta sin espacios para evitar errores inesperados.
 
 5. Configurar Flask y ejecutar migraciones
-En PowerShell:
+In PowerShell:
 $env:FLASK_APP = "app:create_app"
+# Nota: si estás usando Python 3.13 puede haber incompatibilidades con versiones antiguas de SQLAlchemy.
+# Recomendado: usar Python 3.11 o bien actualizar SQLAlchemy a una versión que soporte 3.13.
+# Si prefieres actualizar las dependencias en el entorno actual, ejecuta (después de activar el venv):
+#   pip install -U "SQLAlchemy>=2.1.0" alembic
+# Después de eso, procede con las migraciones (solo la primera vez):
   # Solo la primera vez
 flask db init      
 flask db migrate

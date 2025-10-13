@@ -34,6 +34,15 @@ def upgrade():
 
 
 def downgrade():
-    op.drop_index('idx_user_activity_timestamp')
-    op.drop_index('idx_user_activity_user_id')
-    op.drop_table('user_activity')
+    try:
+        op.drop_index('idx_user_activity_timestamp')
+    except Exception:
+        pass
+    try:
+        op.drop_index('idx_user_activity_user_id')
+    except Exception:
+        pass
+    try:
+        op.drop_table('user_activity')
+    except Exception:
+        pass

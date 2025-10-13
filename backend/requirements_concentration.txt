@@ -1,0 +1,14 @@
+Flask==2.3.3
+Flask-Cors==4.0.0
+Flask-JWT-Extended==4.4.4
+Flask-Migrate==4.0.5
+SQLAlchemy==2.0.44
+alembic==1.13.2
+PyMySQL==1.1.0
+bcrypt==4.1.2
+python-dotenv==1.0.0
+
+
+
+# Note: removed `mysqlclient` and `flask-mysqldb` to avoid native compilation on Windows.
+# The backend uses PyMySQL (pure Python) in `concentration_backend.py`.

@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import api from '../services/api';
 import cfg from '../services/config';
-import { Mail, Lock, User, Eye } from 'lucide-react';
+import { Mail, Lock, User, Eye, EyeOff } from 'lucide-react';
 
 export default function Register({ onSuccess, onSwitchMode }) {
   const [name, setName] = useState('');
@@ -74,14 +74,28 @@ export default function Register({ onSuccess, onSwitchMode }) {
         <div className="input-wrap" onFocus={() => setTouched(t => ({ ...t, password: true }))}>
           <span className="input-icon"><Lock size={18} /></span>
           <input className="auth-input" type={show ? 'text' : 'password'} value={password} onChange={(e) => setPassword(e.target.value)} placeholder="Contraseña" />
-          <button type="button" onClick={() => setShow(s => !s)} style={{ background: 'transparent', border: 'none', cursor: 'pointer' }}><Eye size={16} /></button>
+          <button
+            type="button"
+            onClick={() => setShow(s => !s)}
+            aria-label={show ? 'Ocultar contraseña' : 'Mostrar contraseña'}
+            style={{ background: 'transparent', border: 'none', cursor: 'pointer' }}
+          >
+            {show ? <EyeOff size={16} /> : <Eye size={16} />}
+          </button>
         </div>
         {!validPassword && touched.password && <div style={{ color: '#f43f5e', fontSize: 12, marginTop: 6 }}>La contraseña debe tener al menos 6 caracteres</div>}
 
         <div className="input-wrap" onFocus={() => setTouched(t => ({ ...t, password2: true }))}>
           <span className="input-icon"><Lock size={18} /></span>
           <input className="auth-input" type={show2 ? 'text' : 'password'} value={password2} onChange={(e) => setPassword2(e.target.value)} placeholder="Confirmar contraseña" />
-          <button type="button" onClick={() => setShow2(s => !s)} style={{ background: 'transparent', border: 'none', cursor: 'pointer' }}><Eye size={16} /></button>
+          <button
+            type="button"
+            onClick={() => setShow2(s => !s)}
+            aria-label={show2 ? 'Ocultar contraseña' : 'Mostrar contraseña'}
+            style={{ background: 'transparent', border: 'none', cursor: 'pointer' }}
+          >
+            {show2 ? <EyeOff size={16} /> : <Eye size={16} />}
+          </button>
         </div>
         {!passwordsMatch && touched.password2 && <div style={{ color: '#f43f5e', fontSize: 12, marginTop: 6 }}>Las contraseñas no coinciden</div>}
 

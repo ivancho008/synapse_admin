@@ -3,7 +3,7 @@ import api from '../services/api';
 import cfg from '../services/config';
 import { saveToken, saveUsuario } from '../services/auth';
 import { useNavigate } from 'react-router-dom';
-import { Mail, Lock, Eye } from 'lucide-react';
+import { Mail, Lock, Eye, EyeOff } from 'lucide-react';
 
 export default function Login({ onSuccess, onSwitchMode }) {
   const [email, setEmail] = useState('');
@@ -64,7 +64,14 @@ export default function Login({ onSuccess, onSwitchMode }) {
         <div className="input-wrap">
           <span className="input-icon"><Lock size={18} /></span>
           <input className="auth-input" type={show ? 'text' : 'password'} value={password} onChange={(e) => setPassword(e.target.value)} placeholder="Contraseña" />
-          <button type="button" onClick={() => setShow(!show)} style={{ background: 'transparent', border: 'none', cursor: 'pointer' }}><Eye size={16} /></button>
+          <button
+            type="button"
+            onClick={() => setShow(!show)}
+            aria-label={show ? 'Ocultar contraseña' : 'Mostrar contraseña'}
+            style={{ background: 'transparent', border: 'none', cursor: 'pointer' }}
+          >
+            {show ? <EyeOff size={16} /> : <Eye size={16} />}
+          </button>
         </div>
 
         <button type="submit" className="submit-btn">Iniciar Sesión</button>

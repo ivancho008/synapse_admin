@@ -1,0 +1,329 @@
+/* ==================== */
+/* Floating Card - Hero Visual Premium */
+/* ==================== */
+
+.hero-card-container {
+    position: absolute;
+    right: 60px;
+    top: 50%;
+    transform: translateY(-50%);
+    perspective: 1000px;
+}
+
+.hero-card {
+    position: relative;
+    width: 380px;
+    height: 320px;
+    background: linear-gradient(135deg, rgba(255, 255, 255, 0.15) 0%, rgba(255, 255, 255, 0.05) 100%);
+    backdrop-filter: blur(30px);
+    border: 1.5px solid rgba(255, 255, 255, 0.3);
+    border-radius: 28px;
+    padding: 32px;
+    overflow: hidden;
+    animation: cardFloat 6s ease-in-out infinite;
+    box-shadow: 
+        0 30px 80px rgba(0, 0, 0, 0.2),
+        0 0 60px rgba(255, 255, 255, 0.1),
+        inset 0 1px 20px rgba(255, 255, 255, 0.3);
+    transform: translateZ(0);
+}
+
+/* Animated gradient background */
+.hero-card::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+        45deg,
+        rgba(255, 255, 255, 0.05) 0%,
+        rgba(255, 255, 255, 0) 50%,
+        rgba(255, 255, 255, 0.05) 100%
+    );
+    background-size: 200% 200%;
+    animation: shimmer 3s ease-in-out infinite;
+    border-radius: 28px;
+    pointer-events: none;
+}
+
+@keyframes shimmer {
+    0%, 100% { background-position: 0% 0%; }
+    50% { background-position: 100% 100%; }
+}
+
+/* Floating animation */
+@keyframes cardFloat {
+    0%, 100% { transform: translateY(0px) rotateX(0deg) rotateZ(2deg); }
+    50% { transform: translateY(-20px) rotateX(5deg) rotateZ(-2deg); }
+}
+
+/* Glow effect */
+.hero-card::after {
+    content: '';
+    position: absolute;
+    inset: -2px;
+    background: linear-gradient(
+        135deg,
+        rgba(255, 107, 107, 0.3) 0%,
+        rgba(102, 126, 234, 0.3) 50%,
+        rgba(255, 107, 107, 0.3) 100%
+    );
+    border-radius: 28px;
+    opacity: 0;
+    animation: glowPulse 4s ease-in-out infinite;
+    z-index: -1;
+    blur: 20px;
+    filter: blur(20px);
+}
+
+@keyframes glowPulse {
+    0%, 100% { opacity: 0; }
+    50% { opacity: 0.6; }
+}
+
+/* Card content */
+.card-content {
+    position: relative;
+    z-index: 10;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+}
+
+/* Top gradient bar */
+.card-top-bar {
+    height: 3px;
+    width: 100%;
+    background: linear-gradient(90deg, transparent, #ff7a59, transparent);
+    margin-bottom: 20px;
+    border-radius: 2px;
+    box-shadow: 0 0 20px rgba(255, 122, 89, 0.4);
+}
+
+/* Features list */
+.card-features {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    flex-grow: 1;
+}
+
+.feature-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 8px;
+    border-radius: 12px;
+    background: rgba(255, 255, 255, 0.08);
+    backdrop-filter: blur(10px);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+    animation: featureFadeIn 0.6s ease-out forwards;
+    opacity: 0;
+}
+
+.feature-item:nth-child(1) { animation-delay: 0.1s; }
+.feature-item:nth-child(2) { animation-delay: 0.2s; }
+.feature-item:nth-child(3) { animation-delay: 0.3s; }
+
+@keyframes featureFadeIn {
+    from {
+        opacity: 0;
+        transform: translateX(-10px);
+    }
+    to {
+        opacity: 1;
+        transform: translateX(0);
+    }
+}
+
+.feature-item:hover {
+    background: rgba(255, 255, 255, 0.15);
+    border-color: rgba(255, 255, 255, 0.2);
+    transform: translateX(8px);
+    box-shadow: 0 10px 30px rgba(255, 122, 89, 0.15);
+}
+
+.feature-icon {
+    font-size: 1.8rem;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    background: linear-gradient(135deg, rgba(255, 122, 89, 0.2), rgba(102, 126, 234, 0.2));
+    border-radius: 10px;
+    animation: iconRotate 4s linear infinite;
+}
+
+@keyframes iconRotate {
+    0%, 100% { transform: rotate(0deg); }
+    50% { transform: rotate(10deg); }
+}
+
+.feature-text {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.feature-title {
+    font-weight: 700;
+    color: #ffffff;
+    font-size: 0.95rem;
+    text-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+}
+
+.feature-desc {
+    font-size: 0.8rem;
+    color: rgba(255, 255, 255, 0.8);
+    text-shadow: 0 1px 4px rgba(0, 0, 0, 0.1);
+}
+
+/* Decorative elements */
+.card-decoration {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    border-radius: 28px;
+    pointer-events: none;
+}
+
+.deco-blob {
+    position: absolute;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(255, 255, 255, 0.2), transparent);
+    filter: blur(40px);
+}
+
+.blob-1 {
+    width: 150px;
+    height: 150px;
+    top: -30px;
+    right: -30px;
+    animation: blobMove1 8s ease-in-out infinite;
+}
+
+.blob-2 {
+    width: 100px;
+    height: 100px;
+    bottom: -20px;
+    left: -20px;
+    animation: blobMove2 10s ease-in-out infinite;
+}
+
+@keyframes blobMove1 {
+    0%, 100% { transform: translate(0, 0); }
+    50% { transform: translate(-20px, 20px); }
+}
+
+@keyframes blobMove2 {
+    0%, 100% { transform: translate(0, 0); }
+    50% { transform: translate(20px, -20px); }
+}
+
+/* Hover effect para la tarjeta completa */
+.hero-card:hover {
+    border-color: rgba(255, 255, 255, 0.5);
+    box-shadow: 
+        0 40px 100px rgba(0, 0, 0, 0.3),
+        0 0 80px rgba(255, 255, 255, 0.15),
+        inset 0 1px 20px rgba(255, 255, 255, 0.4);
+}
+
+/* Responsive adjustments */
+@media (max-width: 1200px) {
+    .hero-card-container {
+        right: 40px;
+    }
+
+    .hero-card {
+        width: 340px;
+        height: 300px;
+        padding: 24px;
+    }
+
+    .card-features {
+        gap: 12px;
+    }
+
+    .feature-item {
+        padding: 6px;
+    }
+}
+
+@media (max-width: 1024px) {
+    .hero-card-container {
+        position: relative;
+        transform: none;
+        right: auto;
+        top: auto;
+        margin-top: 30px;
+    }
+
+    .hero-card {
+        margin: 0 auto;
+    }
+}
+
+@media (max-width: 768px) {
+    .hero-card-container {
+        margin-top: 20px;
+    }
+
+    .hero-card {
+        width: 100%;
+        max-width: 380px;
+        height: auto;
+        padding: 20px;
+    }
+
+    .card-features {
+        gap: 10px;
+    }
+
+    .feature-item {
+        padding: 8px;
+    }
+
+    .blob-1, .blob-2 {
+        opacity: 0.5;
+    }
+}
+
+@media (max-width: 480px) {
+    .hero-card {
+        width: 100%;
+        max-width: none;
+        padding: 16px;
+        border-radius: 16px;
+    }
+
+    .card-features {
+        gap: 8px;
+    }
+
+    .feature-item {
+        padding: 6px;
+        border-radius: 8px;
+    }
+
+    .feature-icon {
+        width: 28px;
+        height: 28px;
+        font-size: 1.4rem;
+    }
+
+    .feature-title {
+        font-size: 0.9rem;
+    }
+
+    .feature-desc {
+        font-size: 0.75rem;
+    }
+
+    .blob-1, .blob-2 {
+        display: none;
+    }
+}

@@ -35,10 +35,14 @@ export default function AuthModal({ open, mode, onClose, onAuthSuccess, openAuth
 
         .or-sep { text-align:center; margin:12px 0; color:#9ca3af; font-size:13px; }
 
-        .input-wrap { display:flex; align-items:center; gap:10px; border:1px solid #e6e6ef; padding:10px; border-radius:10px; background:#fff; }
+  .input-wrap { display:flex; align-items:center; gap:10px; border:1px solid #e6e6ef; padding:10px; border-radius:10px; background:#fff; position:relative; }
         .input-wrap + .input-wrap { margin-top:10px; }
         .input-icon { color:#9ca3af; display:flex; align-items:center; }
-        .auth-input { border:none; outline:none; font-size:14px; width:100%; background:transparent; }
+  .auth-input { border:none; outline:none; font-size:14px; width:100%; background:transparent; padding-right:36px; }
+
+  /* Eye toggle button inside input-wrap */
+  .input-wrap > button[type="button"] { position: absolute; right: 8px; top: 50%; transform: translateY(-50%); background: transparent; border: none; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; width:28px; height:28px; }
+  .input-wrap > button[type="button"] svg { color: #6b7280; }
 
   /* medium-light gray button for auth actions */
   .submit-btn { margin-top:18px; width:100%; padding:12px 14px; border-radius:12px; border:1px solid #d1d5db; background: linear-gradient(90deg,#eef0f2,#d1d5db); color:#374151; font-weight:800; cursor:pointer; box-shadow: 0 6px 18px rgba(2,6,23,0.04); font-size:15px; }

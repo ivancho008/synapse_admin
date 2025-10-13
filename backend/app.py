@@ -29,8 +29,10 @@ def create_app():
     # Configure CORS so that Authorization header is allowed in preflight and exposed to the client
     app.config.setdefault('CORS_HEADERS', 'Content-Type,Authorization')
     CORS(app, resources={r"/*": {"origins": ["http://localhost:3000", "http://127.0.0.1:3000"], "allow_headers": ["Content-Type", "Authorization"], "expose_headers": ["Authorization"]}}, supports_credentials=True)
+    app.config.setdefault('CORS_HEADERS', 'Content-Type,Authorization')    
+    CORS(app, resources={r"/*": {"origins": ["http://localhost:3000", "http://127.0.0.1:3000", "http://localhost:3001", "http://127.0.0.1:3001"], "allow_headers": ["Content-Type", "Authorization"], "expose_headers": ["Authorization"]}}, supports_credentials=True)
     db.init_app(app)
-    migrate.init_app(app, db)
+    migrate.init_app(app, db, render_as_batch=False)
     jwt.init_app(app)
     # initialize Flask-Login
     try:
@@ -47,6 +49,14 @@ def create_app():
             return Usuario.get_usuario_by_id(user_id)
     except Exception:
         app.logger.info('User loader for Flask-Login not registered')
+
+    # Registrar blueprints
+    try:
+        from .routes.admin import admin_bp
+        app.register_blueprint(admin_bp, url_prefix='/admin')
+        app.logger.info('Admin blueprint registered successfully')
+    except Exception as e:
+        app.logger.error(f'Error registering admin blueprint: {e}')
 
     # JWT error handlers — return JSON with helpful messages
     @jwt.unauthorized_loader
@@ -88,6 +98,14 @@ def create_app():
         app.logger.info('Google OAuth blueprint not registered')
     app.register_blueprint(tarea_bp.tarea_bp, url_prefix="/tarea")
     app.register_blueprint(sala_bp.sala_bp, url_prefix="/sala")
+    
+    # Registrar el nuevo blueprint de "concentration"
+    try:
+        from .routes.concentration import concentration_bp
+        app.register_blueprint(concentration_bp, url_prefix='/api')
+        app.logger.info('Concentration blueprint registered successfully under /api')
+    except Exception as e:
+        app.logger.error(f'Error registering concentration blueprint: {e}')
 
     # --- Logging to file (rotating) ---
     try:

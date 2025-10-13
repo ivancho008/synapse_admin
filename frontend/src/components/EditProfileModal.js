@@ -107,9 +107,24 @@ export default function EditProfileModal({ open, onClose, usuario, onUpdated }) 
     }
   };
 
-  const getInitials = (name) => {
-    if (!name) return 'U';
-    return name.split(' ').map(n => n[0]).join('').substring(0, 2).toUpperCase();
+  // getInitials robusta: acepta string o objeto usuario
+  const getInitials = (nameOrUser) => {
+    if (!nameOrUser) return 'U';
+    let str = '';
+    if (typeof nameOrUser === 'string') {
+      str = nameOrUser;
+    } else if (typeof nameOrUser === 'object') {
+      str = nameOrUser.nombre_completo || nameOrUser.name || nameOrUser.Username || nameOrUser.username || nameOrUser.email || '';
+    } else {
+      str = String(nameOrUser || '');
+    }
+    if (!str) return 'U';
+    return String(str)
+      .split(' ')
+      .map(n => (n && n[0]) ? n[0] : '')
+      .join('')
+      .substring(0, 2)
+      .toUpperCase();
   };
 
   return (
@@ -382,19 +397,19 @@ export default function EditProfileModal({ open, onClose, usuario, onUpdated }) 
                 >
                   <div
                     style={{
-                      width: 100,
-                      height: 100,
+                      width: 110,
+                      height: 110,
                       borderRadius: '50%',
                       overflow: 'hidden',
-                      background: 'var(--primary-gradient)',
+                      background: 'linear-gradient(135deg, #7c3aed 0%, #6d28d9 100%)',
                       display: 'flex',
                       alignItems: 'center',
                       justifyContent: 'center',
-                      fontSize: 36,
-                      fontWeight: 700,
+                      fontSize: 40,
+                      fontWeight: 800,
                       color: 'white',
-                      border: '3px solid white',
-                      boxShadow: '0 4px 12px rgba(102, 126, 234, 0.2)'
+                      border: '4px solid rgba(255,255,255,0.7)',
+                      boxShadow: '0 8px 24px rgba(16,24,40,0.2)'
                     }}
                   >
                     <div style={{position: 'relative', width: '100%', height: '100%'}}>
@@ -419,17 +434,20 @@ export default function EditProfileModal({ open, onClose, usuario, onUpdated }) 
                           disabled={saving}
                           style={{
                             position: 'absolute',
-                            top: 6,
-                            right: 6,
-                            background: 'rgba(0,0,0,0.6)',
-                            color: 'white',
-                            border: 'none',
-                            borderRadius: 6,
-                            padding: '6px',
+                            top: 8,
+                            right: 8,
+                            background: 'white',
+                            color: '#6b21a8',
+                            border: '1px solid #e9d5ff',
+                            borderRadius: '50%',
+                            width: 30,
+                            height: 30,
+                            padding: 0,
                             cursor: 'pointer',
                             display: 'flex',
                             alignItems: 'center',
-                            justifyContent: 'center'
+                            justifyContent: 'center',
+                            boxShadow: '0 4px 10px rgba(16,24,40,0.08)'
                           }}
                           title="Eliminar foto"
                         >

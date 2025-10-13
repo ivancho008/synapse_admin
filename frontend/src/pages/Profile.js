@@ -1,9 +1,11 @@
 import React, { useEffect, useState } from 'react';
-import { Edit2, Phone, Calendar, MapPin } from 'lucide-react';
+import { Edit2, Phone, Calendar, MapPin, Trash2 } from 'lucide-react';
 import api from '../services/api';
 import EditProfileModal from '../components/EditProfileModal';
+import { logout } from '../services/auth';
+import '../components/ProfileSettings.css';
 
-export default function Profile() {
+export default function Profile({ defaultTab = 'info' }) {
   const [usuario, setUsuario] = useState(() => {
     try {
       const cached = localStorage.getItem('synapse_usuario');
@@ -20,7 +22,11 @@ export default function Profile() {
     { nombre: 'Explorador Zen', icono: '🎯' }
   ]);
   const [modalOpen, setModalOpen] = useState(false);
-  const [tab, setTab] = useState('info');
+  const [tab, setTab] = useState(defaultTab);
+  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+  const [showLogoutAllConfirm, setShowLogoutAllConfirm] = useState(false);
+  const [password, setPassword] = useState('');
+  const [error, setError] = useState('');
 
   useEffect(() => {
     const load = async () => {
@@ -54,14 +60,30 @@ export default function Profile() {
     load();
   }, []);
 
-  // getInitials: acepta un string o un objeto usuario. Devuelve hasta 2 iniciales en mayúscula.
+  const handleDeleteAccount = async () => {
+    try {
+      await api.post('/auth/delete-account', { password });
+      logout();
+    } catch (error) {
+      setError(error.response?.data?.error || 'Error al eliminar la cuenta');
+    }
+  };
+
+  const handleLogoutAllDevices = async () => {
+    try {
+      await api.post('/auth/logout-all-devices', { password });
+      logout();
+    } catch (error) {
+      setError(error.response?.data?.error || 'Error al cerrar sesión en todos los dispositivos');
+    }
+  };
+
   const getInitials = (nameOrUser) => {
     if (!nameOrUser) return 'U';
     let str = '';
     if (typeof nameOrUser === 'string') {
       str = nameOrUser;
     } else if (typeof nameOrUser === 'object') {
-      // Priorizar campos comunes
       str = nameOrUser.nombre_completo || nameOrUser.name || nameOrUser.Username || nameOrUser.username || nameOrUser.email || '';
     } else {
       str = String(nameOrUser || '');
@@ -104,11 +126,9 @@ export default function Profile() {
 
   const handleDescripcionBlur = async () => {
     if (!usuario) return;
-    
     try {
       const fd = new FormData();
       fd.append('descripcion', usuario.descripcion || '');
-      // Let axios set the Content-Type and boundary for FormData
       const res = await api.put('/auth/me', fd);
       setUsuario(res.data);
       try {
@@ -198,9 +218,107 @@ export default function Profile() {
         </button>
       </div>
 
+      {/* Tab Content */}
+      {tab === 'settings' && (
+        <div className="settings-section">
+          {error && <div className="error-message">{error}</div>}
+          
+          <div className="settings-group">
+            <h3>Seguridad de la Cuenta</h3>
+            
+            <div className="settings-option">
+              <button 
+                className="danger-button"
+                onClick={() => setShowLogoutAllConfirm(true)}
+              >
+                Cerrar sesión en todos los dispositivos
+              </button>
+            </div>
+
+            <div className="settings-option">
+              <button 
+                className="danger-button"
+                onClick={() => setShowDeleteConfirm(true)}
+              >
+                Eliminar cuenta
+              </button>
+            </div>
+          </div>
+
+          {/* Modal de confirmación para cerrar sesión en todos los dispositivos */}
+          {showLogoutAllConfirm && (
+            <div className="modal-backdrop">
+              <div className="confirmation-modal">
+                <h3>Cerrar sesión en todos los dispositivos</h3>
+                <p>Por favor, introduce tu contraseña para confirmar:</p>
+                <input
+                  type="password"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="Contraseña"
+                />
+                <div className="modal-actions">
+                  <button 
+                    className="cancel-button"
+                    onClick={() => {
+                      setShowLogoutAllConfirm(false);
+                      setPassword('');
+                      setError('');
+                    }}
+                  >
+                    Cancelar
+                  </button>
+                  <button 
+                    className="confirm-button"
+                    onClick={handleLogoutAllDevices}
+                  >
+                    Confirmar
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* Modal de confirmación para eliminar cuenta */}
+          {showDeleteConfirm && (
+            <div className="modal-backdrop">
+              <div className="confirmation-modal">
+                <h3>Eliminar cuenta</h3>
+                <p>¿Estás seguro que deseas eliminar tu cuenta? Esta acción no se puede deshacer.</p>
+                <p>Por favor, introduce tu contraseña para confirmar:</p>
+                <input
+                  type="password"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="Contraseña"
+                />
+                <div className="modal-actions">
+                  <button 
+                    className="cancel-button"
+                    onClick={() => {
+                      setShowDeleteConfirm(false);
+                      setPassword('');
+                      setError('');
+                    }}
+                  >
+                    Cancelar
+                  </button>
+                  <button 
+                    className="confirm-button danger"
+                    onClick={handleDeleteAccount}
+                  >
+                    Eliminar cuenta
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+
       {/* Tab: Información */}
       {tab === 'info' && (
-        <>
+        <div className="profile-info">
           {/* Profile Card */}
           <div style={{
             background: 'var(--primary-gradient)',
@@ -300,7 +418,7 @@ export default function Profile() {
           </div>
 
           {/* Grid de información */}
-    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 24 }}>
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 24 }}>
             {/* Información Personal */}
             <div style={{
               background: 'white',
@@ -323,7 +441,7 @@ export default function Profile() {
                   </div>
                   <div>
                     <div style={{ fontSize: 12, color: '#666' }}>Teléfono</div>
-                      <div style={{ fontWeight: 600, color: '#1a1a1a' }}>
+                    <div style={{ fontWeight: 600, color: '#1a1a1a' }}>
                       {usuario?.telefono || '—'}
                     </div>
                   </div>
@@ -335,7 +453,7 @@ export default function Profile() {
                   </div>
                   <div>
                     <div style={{ fontSize: 12, color: '#666' }}>Fecha de Nacimiento</div>
-                      <div style={{ fontWeight: 600, color: '#1a1a1a' }}>
+                    <div style={{ fontWeight: 600, color: '#1a1a1a' }}>
                       {usuario?.fecha_nacimiento
                         ? new Date(usuario.fecha_nacimiento).toLocaleDateString('es-ES')
                         : '—'}
@@ -447,7 +565,7 @@ export default function Profile() {
               />
             </div>
           </div>
-        </>
+        </div>
       )}
 
       {/* Tab: Estadísticas */}
@@ -467,40 +585,6 @@ export default function Profile() {
             Estadísticas
           </h3>
           <div>Mis tareas: {tareas.length}</div>
-        </div>
-      )}
-
-      {/* Tab: Configuración */}
-      {tab === 'settings' && (
-        <div style={{
-          background: 'white',
-          borderRadius: 16,
-          padding: 24,
-          boxShadow: '0 2px 8px rgba(0, 0, 0, 0.08)'
-        }}>
-          <h3 style={{
-            margin: '0 0 20px 0',
-            fontSize: 18,
-            fontWeight: 700,
-            color: '#1a1a1a'
-          }}>
-            Configuración de la cuenta
-          </h3>
-          <button
-            onClick={() => alert('Cambiar contraseña (no implementado)')}
-            style={{
-              background: 'var(--primary-gradient)',
-              border: 'none',
-              padding: '10px 20px',
-              borderRadius: 10,
-              color: 'white',
-              fontWeight: 600,
-              cursor: 'pointer',
-              fontSize: 14
-            }}
-          >
-            Cambiar contraseña
-          </button>
         </div>
       )}
 

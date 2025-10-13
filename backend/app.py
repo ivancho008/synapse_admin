@@ -48,6 +48,14 @@ def create_app():
     except Exception:
         app.logger.info('User loader for Flask-Login not registered')
 
+    # Registrar blueprints
+    try:
+        from .routes.admin import admin_bp
+        app.register_blueprint(admin_bp, url_prefix='/admin')
+        app.logger.info('Admin blueprint registered successfully')
+    except Exception as e:
+        app.logger.error(f'Error registering admin blueprint: {e}')
+
     # JWT error handlers — return JSON with helpful messages
     @jwt.unauthorized_loader
     def custom_unauthorized_callback(reason):

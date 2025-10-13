@@ -153,7 +153,7 @@ export default function Dashboard() {
           <div className="left-form card">
             {/* Header */}
             <div className="header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: 'var(--primary-gradient)', padding: '10px 14px', borderRadius: 8, color: '#ffffff' }}>
-              <h2 style={{ margin: 0 }}>Tareas</h2>
+              <h2 style={{ margin: 0 }}>Bienvenido de nuevo a Synapse, {usuario?.nombre_completo || usuario?.Username || usuario?.name || 'Usuario'}</h2>
             </div>
 
             <form onSubmit={handleCreateOrUpdate} style={{ marginTop: 12 }}>

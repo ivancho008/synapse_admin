@@ -30,8 +30,8 @@ set DATABASE_URL=mysql+pymysql://root:123456789@localhost:3307/synapse_example
 5. Configurar Flask y ejecutar migraciones
 En PowerShell:
 $env:FLASK_APP = "app:create_app"
-
-flask db init      # Solo la primera vez
+  # Solo la primera vez
+flask db init      
 flask db migrate
 flask db upgrade
 
@@ -41,7 +41,7 @@ flask db init      REM Solo la primera vez
 flask db migrate
 flask db upgrade
 
-6. Ejecutar el servidor de desarrollo
+1. Ejecutar el servidor de desarrollo
 flask run --port=5000
 
 

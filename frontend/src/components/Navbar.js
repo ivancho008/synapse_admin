@@ -17,7 +17,7 @@ export default function Navbar({ user, onAuthClick, onLogout, theme, toggleTheme
     { path: '/concentracion', label: 'Concentración', icon: <Target size={18} /> },
     { path: '/meditacion', label: 'Meditación', icon: <CheckCircle size={18} />, requiresAuth: true },
     { path: '/sesion-grupal', label: 'Sesión Grupal', icon: <CheckCircle size={18} />, requiresAuth: true },
-    { path: '/perfil', label: 'Perfil', icon: <User size={18} />, requiresAuth: true },
+
   ];
 
   // Efecto para cerrar el menú al hacer clic fuera

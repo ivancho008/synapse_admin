@@ -841,7 +841,6 @@ body {
 
 .history-table::-webkit-scrollbar-track {
   background: #f3f4f6;
-  border-radius: 4px;
 }
 
 .history-table::-webkit-scrollbar-thumb {
@@ -883,4 +882,123 @@ body {
 
 .slide-in {
   animation: slideIn 0.4s ease-out;
+}
+
+[data-theme='dark'] .concentration-app {
+  background: linear-gradient(135deg, #1a1a1a 0%, #1f1f1f 50%, #242424 100%);
+}
+
+[data-theme='dark'] .header-title,
+[data-theme='dark'] .stat-value,
+[data-theme='dark'] .session-title,
+[data-theme='dark'] .timer-time,
+[data-theme='dark'] .session-stat-value,
+[data-theme='dark'] .chart-title,
+[data-theme='dark'] .insights-title,
+[data-theme='dark'] .history-date {
+  color: #f5f5f5;
+}
+
+[data-theme='dark'] .header-subtitle,
+[data-theme='dark'] .stat-label,
+[data-theme='dark'] .tab-button,
+[data-theme='dark'] .session-subtitle,
+[data-theme='dark'] .timer-label,
+[data-theme='dark'] .timer-session,
+[data-theme='dark'] .session-stat-label,
+[data-theme='dark'] .technique-percentage,
+[data-theme='dark'] .insights-text,
+[data-theme='dark'] .filter-label,
+[data-theme='dark'] .history-table th,
+[data-theme='dark'] .pagination-info {
+  color: #a3a3a3;
+}
+
+[data-theme='dark'] .stat-card,
+[data-theme='dark'] .tabs-container,
+[data-theme='dark'] .button-secondary,
+[data-theme='dark'] .filter-select,
+[data-theme='dark'] .history-table thead tr,
+[data-theme='dark'] .history-table tbody tr:hover,
+[data-theme='dark'] .pagination-button {
+  background: #2c2c2c;
+  border-color: #3a3a3a;
+}
+
+[data-theme='dark'] .stat-card:hover {
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+}
+
+[data-theme='dark'] .tabs-header {
+  border-bottom-color: #3a3a3a;
+}
+
+[data-theme='dark'] .tab-button:hover {
+  color: #c084fc;
+  background: #3a3a3a;
+}
+
+[data-theme='dark'] .tab-button.active {
+  color: #c084fc;
+  border-bottom-color: #c084fc;
+}
+
+[data-theme='dark'] .timer-circle {
+  background: linear-gradient(135deg, #2c2c2c 0%, #3a3a3a 100%);
+  border-color: #3a3a3a;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.2);
+}
+
+[data-theme='dark'] .timer-circle.active {
+  border-color: #581c87;
+  box-shadow: 0 0 0 1px #581c87, 0 4px 20px rgba(192, 132, 252, 0.1);
+}
+
+[data-theme='dark'] .button-secondary {
+  color: #d4d4d4;
+}
+
+[data-theme='dark'] .button-secondary:hover {
+  background: #3a3a3a;
+  border-color: #525252;
+}
+
+[data-theme='dark'] .progress-bar-container {
+  background-color: #3a3a3a;
+}
+
+[data-theme='dark'] .insights-card {
+  background: linear-gradient(135deg, #2c2c2c 0%, #3a3a3a 100%);
+  border-color: #581c87;
+}
+
+[data-theme='dark'] .insights-tag {
+  background-color: #3a3a3a;
+  color: #c084fc;
+  border-color: #581c87;
+}
+
+[data-theme='dark'] .filter-select {
+  color: #d4d4d4;
+}
+
+[data-theme='dark'] .history-table {
+  border-color: #3a3a3a;
+}
+
+[data-theme='dark'] .history-table tbody tr {
+  border-bottom-color: #3a3a3a;
+}
+
+[data-theme='dark'] .history-table td {
+  color: #d4d4d4;
+}
+
+[data-theme='dark'] .pagination {
+  border-top-color: #3a3a3a;
+}
+
+[data-theme='dark'] .pagination-button:hover:not(:disabled) {
+  background: #3a3a3a;
+  border-color: #525252;
 }

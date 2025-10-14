@@ -30,7 +30,7 @@ def create_app():
     origins = ["http://localhost:3000", "http://127.0.0.1:3000"]
     CORS(app, resources={r"/*": {"origins": origins, "allow_headers": ["Content-Type", "Authorization"], "expose_headers": ["Authorization"]}}, supports_credentials=True)
     db.init_app(app)
-    migrate.init_app(app, db, render_as_batch=False)
+    migrate.init_app(app, db, directory=os.path.abspath(os.path.join(os.path.dirname(__file__), 'migrations')), render_as_batch=False)
     jwt.init_app(app)
     # initialize Flask-Login
     try:

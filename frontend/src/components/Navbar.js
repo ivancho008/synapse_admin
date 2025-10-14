@@ -1,23 +1,40 @@
 import React, { useState, useEffect, useRef } from "react";
 import { Link, useLocation } from "react-router-dom";
-import { Home, Target, CheckCircle, User, LogIn, UserPlus, Menu, X } from "lucide-react";
+import { Home, Target, CheckCircle, User, LogIn, UserPlus, Menu, X, Globe } from "lucide-react";
 import ThemeToggle from "./ThemeToggle"; // 1. Importar el componente del interruptor
 import isotipo from "../static/IMG/isotipo.png";
+import { useTranslation } from 'react-i18next';
 
 export default function Navbar({ user, onAuthClick, onLogout, theme, toggleTheme }) { // 2. Aceptar las nuevas props
+  const { t, i18n } = useTranslation();
   const profileMenuRef = useRef(null);
+  const languageMenuRef = useRef(null);
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [openProfile, setOpenProfile] = useState(false);
+  const [openLanguageMenu, setOpenLanguageMenu] = useState(false);
   const [expanded, setExpanded] = useState(false); // expand sidebar on hover (desktop)
   const location = useLocation();
 
-  const navItems = [
-    { path: '/', label: 'Home', icon: <Home size={18} /> },
-    { path: '/pomodoro', label: 'Pomodoro', icon: <Target size={18} /> },
-    { path: '/concentracion', label: 'Concentración', icon: <Target size={18} /> },
-    { path: '/meditacion', label: 'Meditación', icon: <CheckCircle size={18} />, requiresAuth: true },
-    { path: '/sesion-grupal', label: 'Sesión Grupal', icon: <CheckCircle size={18} />, requiresAuth: true },
+  const changeLanguage = (lng) => {
+    i18n.changeLanguage(lng);
+    localStorage.setItem('language', lng);
+    setOpenLanguageMenu(false);
+  };
 
+  const languages = [
+    { code: 'es', name: 'Español' },
+    { code: 'en', name: 'English' },
+    { code: 'fr', name: 'Français' },
+    { code: 'pt', name: 'Português' },
+  ];
+
+  const navItems = [
+    { path: '/', label: t('Home'), icon: <Home size={18} /> },
+    { path: '/pomodoro', label: t('Pomodoro'), icon: <Target size={18} /> },
+    { path: '/concentracion', label: t('Concentración'), icon: <Target size={18} /> },
+    { path: '/meditacion', label: t('Meditación'), icon: <CheckCircle size={18} />, requiresAuth: true },
+    { path: '/sesion-grupal', label: t('Sesión Grupal'), icon: <CheckCircle size={18} />, requiresAuth: true },
+    { path: '/perfil', label: t('Perfil'), icon: <User size={18} />, requiresAuth: true },
   ];
 
   // Efecto para cerrar el menú al hacer clic fuera
@@ -26,14 +43,17 @@ export default function Navbar({ user, onAuthClick, onLogout, theme, toggleTheme
       if (profileMenuRef.current && !profileMenuRef.current.contains(event.target)) {
         setOpenProfile(false);
       }
+      if (languageMenuRef.current && !languageMenuRef.current.contains(event.target)) {
+        setOpenLanguageMenu(false);
+      }
     }
-    if (openProfile) {
+    if (openProfile || openLanguageMenu) {
       document.addEventListener("mousedown", handleClickOutside);
     }
     return () => {
       document.removeEventListener("mousedown", handleClickOutside);
     };
-  }, [openProfile]);
+  }, [openProfile, openLanguageMenu]);
 
   return (
     <>
@@ -75,16 +95,35 @@ export default function Navbar({ user, onAuthClick, onLogout, theme, toggleTheme
         <div class="sidebar-bottom">
           {/* 3. Añadir el interruptor de tema para la vista de escritorio */}
           <ThemeToggle theme={theme} toggleTheme={toggleTheme} />
+          <div ref={languageMenuRef} style={{ position: 'relative' }}>
+            <button onClick={() => setOpenLanguageMenu(s => !s)} className="btn-language" aria-expanded={openLanguageMenu} aria-haspopup="true">
+              <Globe size={20} />
+            </button>
+            {openLanguageMenu && (
+              <div className="profile-menu" role="menu">
+                {languages.map(lang => (
+                  <button
+                    key={lang.code}
+                    onClick={() => changeLanguage(lang.code)}
+                    className="profile-menu-item"
+                    role="menuitem"
+                  >
+                    {lang.name}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
 
           {!user ? (
             <>
               <button onClick={() => onAuthClick('login')} className="btn-login">
                 <LogIn size={16} className="btn-icon" />
-                <span className="btn-label">Iniciar Sesión</span>
+                <span className="btn-label">{t('Iniciar Sesión')}</span>
               </button>
               <button onClick={() => onAuthClick('register')} className="btn-register">
                 <UserPlus size={16} className="btn-icon" />
-                <span className="btn-label">Registrarse</span>
+                <span className="btn-label">{t('Registrarse')}</span>
               </button>
             </>
           ) : (
@@ -96,13 +135,13 @@ export default function Navbar({ user, onAuthClick, onLogout, theme, toggleTheme
               
               {openProfile && (
                 <div className="profile-menu" role="menu">
-                  <Link to="/perfil" onClick={() => setOpenProfile(false)} className="profile-menu-item" role="menuitem">Mi Perfil</Link>
-                  <Link to="/config" onClick={() => setOpenProfile(false)} className="profile-menu-item" role="menuitem">Configuración</Link>
+                  <Link to="/perfil" onClick={() => setOpenProfile(false)} className="profile-menu-item" role="menuitem">{t('Mi Perfil')}</Link>
+                  <Link to="/config" onClick={() => setOpenProfile(false)} className="profile-menu-item" role="menuitem">{t('Configuración')}</Link>
                   <button 
                     onClick={() => { setOpenProfile(false); onLogout && onLogout(); }} 
                     className="profile-menu-item logout" role="menuitem"
                   >
-                    Cerrar Sesión
+                    {t('Cerrar Sesión')}
                   </button>
                 </div>
               )}
@@ -152,22 +191,22 @@ export default function Navbar({ user, onAuthClick, onLogout, theme, toggleTheme
               <>
                 <button onClick={() => { onAuthClick('login'); setIsMenuOpen(false); }} className="mobile-action-btn btn-login">
                   <LogIn size={16} />
-                  <span>Iniciar Sesión</span>
+                  <span>{t('Iniciar Sesión')}</span>
                 </button>
                 <button onClick={() => { onAuthClick('register'); setIsMenuOpen(false); }} className="mobile-action-btn btn-register">
                   <UserPlus size={16} />
-                  <span>Registrarse</span>
+                  <span>{t('Registrarse')}</span>
                 </button>
               </>
             ) : (
               <>
                 <Link to="/perfil" className="mobile-action-btn" onClick={() => setIsMenuOpen(false)}>
                   <User size={16} />
-                  <span>Mi Cuenta</span>
+                  <span>{t('Mi Perfil')}</span>
                 </Link>
                 <button onClick={() => { onLogout(); setIsMenuOpen(false); }} className="mobile-action-btn btn-logout">
                   <User size={16} />
-                  <span>Salir</span>
+                  <span>{t('Cerrar Sesión')}</span>
                 </button>
               </>
             )}
@@ -364,6 +403,17 @@ export default function Navbar({ user, onAuthClick, onLogout, theme, toggleTheme
           [data-theme='dark'] .mobile-action-btn.btn-login { background: var(--bg-tertiary); color: var(--text-on-primary); border-color: var(--border-default); }
           [data-theme='dark'] .mobile-action-btn.btn-register { background: var(--primary-purple-vibrant); color: var(--text-on-primary); border: none; }
           [data-theme='dark'] .mobile-menu-card { background: var(--bg-secondary); }
+        }
+        .btn-language {
+          background: transparent;
+          border: none;
+          cursor: pointer;
+          color: var(--text-primary);
+          padding: 0.5rem;
+          border-radius: 8px;
+        }
+        .btn-language:hover {
+          background: rgba(0,0,0,0.04);
         }
       `}</style>
     </>

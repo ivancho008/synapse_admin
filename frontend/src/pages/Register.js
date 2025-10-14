@@ -41,7 +41,7 @@ export default function Register({ onSuccess, onSwitchMode }) {
   return (
     <div>
       <div style={{ textAlign: 'center', marginBottom: 24 }}>
-        <h2 style={{ margin: 0, color: '#2b075b' }}>Crear cuenta</h2>
+        <h2 style={{ margin: 0, color: 'var(--text-primary)' }}>crear cuenta</h2>
       </div>
 
       <button className="google-btn" type="button" style={{ marginBottom: 12 }}>

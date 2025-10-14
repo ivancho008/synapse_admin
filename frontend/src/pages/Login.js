@@ -43,7 +43,7 @@ export default function Login({ onSuccess, onSwitchMode }) {
   return (
     <div style={{ fontFamily: 'Inter, system-ui, Arial' }}>
       <div style={{ textAlign: 'center', marginBottom: 24 }}>
-          <h2 style={{ margin: 0, color: '#2b075b' }}>Iniciar Sesión</h2>
+          <h2 style={{ margin: 0, color: 'var(--text-primary)' }}>Iniciar Sesión</h2>
       </div>
 
       <button className="google-btn" type="button">

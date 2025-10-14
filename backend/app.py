@@ -27,10 +27,8 @@ def create_app():
     app.config.setdefault('SESSION_COOKIE_SECURE', False)
     # Allow Authorization header for JWT in CORS and enable credentials
     # Configure CORS so that Authorization header is allowed in preflight and exposed to the client
-    app.config.setdefault('CORS_HEADERS', 'Content-Type,Authorization')
-    CORS(app, resources={r"/*": {"origins": ["http://localhost:3000", "http://127.0.0.1:3000"], "allow_headers": ["Content-Type", "Authorization"], "expose_headers": ["Authorization"]}}, supports_credentials=True)
-    app.config.setdefault('CORS_HEADERS', 'Content-Type,Authorization')    
-    CORS(app, resources={r"/*": {"origins": ["http://localhost:3000", "http://127.0.0.1:3000", "http://localhost:3001", "http://127.0.0.1:3001"], "allow_headers": ["Content-Type", "Authorization"], "expose_headers": ["Authorization"]}}, supports_credentials=True)
+    origins = ["http://localhost:3000", "http://127.0.0.1:3000"]
+    CORS(app, resources={r"/*": {"origins": origins, "allow_headers": ["Content-Type", "Authorization"], "expose_headers": ["Authorization"]}}, supports_credentials=True)
     db.init_app(app)
     migrate.init_app(app, db, render_as_batch=False)
     jwt.init_app(app)

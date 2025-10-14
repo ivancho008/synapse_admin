@@ -41,7 +41,12 @@ export default function Navbar({ user, onAuthClick, onLogout, theme, toggleTheme
         className={`sidebar ${isMenuOpen ? 'open' : ''} ${expanded ? 'expanded' : 'collapsed'}`}
         aria-label="Main navigation"
         onMouseEnter={() => { if (window && window.innerWidth > 900) setExpanded(true); }}
-        onMouseLeave={() => { if (window && window.innerWidth > 900) setExpanded(false); }}
+        onMouseLeave={() => {
+          if (window && window.innerWidth > 900) {
+            setExpanded(false);
+          }
+          setOpenProfile(false);
+        }}
       >
         <div className="sidebar-top">
           <Link to="/" className="nav-logo">
@@ -243,9 +248,9 @@ export default function Navbar({ user, onAuthClick, onLogout, theme, toggleTheme
   /* Profile Menu (Desktop) */
   .profile-menu {
     position: absolute;
-    top: 50%;
-    left: calc(100% + 8px);
-    transform: translateY(-50%);
+    bottom: calc(100% + 8px);
+    left: 50%;
+    transform: translateX(-50%);
     width: 200px;
     background: #ffffff;
     border-radius: 12px;
@@ -254,11 +259,13 @@ export default function Navbar({ user, onAuthClick, onLogout, theme, toggleTheme
     border: 1px solid #e5e7eb;
     z-index: 10;
     padding: 6px;
-    animation: popUpSide 150ms ease-out;
+    animation: popUpUp 150ms ease-out;
+    transform-origin: bottom center;
   }
-  @keyframes popUpSide {
-    from { opacity: 0; transform: translateY(-50%) translateX(-5px); }
-    to { opacity: 1; transform: translateY(-50%) translateX(0); }
+
+  @keyframes popUpUp {
+    from { opacity: 0; transform: translateX(-50%) scale(0.95); }
+    to { opacity: 1; transform: translateX(-50%) scale(1); }
   }
   .profile-menu-item {
     display: flex;
@@ -340,7 +347,10 @@ export default function Navbar({ user, onAuthClick, onLogout, theme, toggleTheme
           .mobile-footer { padding:0.6rem 1rem 1rem; border-top:1px solid rgba(0,0,0,0.04); color:#6b7280; font-size:0.85rem; display: flex; flex-direction: column; align-items: center; gap: 1rem; }
 
           .profile-menu { position: absolute; top: 50%; left: calc(100% + 8px); transform: translateY(-50%); width: 200px; background: var(--bg-primary); border-radius: 12px; box-shadow: 0 2px 10px rgba(0,0,0,0.15); overflow: hidden; border: 1px solid var(--border-default); z-index: 10; padding: 6px; animation: popUpSide 150ms ease-out; }
-          @keyframes popUpSide { from { opacity: 0; transform: translateY(-50%) translateX(-5px); } to { opacity: 1; transform: translateY(-50%) translateX(0); } }
+          @keyframes popUpSide {
+    from { opacity: 0; transform: translateY(-50%) translateX(-5px); }
+    to { opacity: 1; transform: translateY(-50%) translateX(0); }
+  }
           .profile-menu-item { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; padding: 10px 12px; border: none; background: transparent; cursor: pointer; text-decoration: none; color: var(--text-primary); font-size: 14px; font-weight: 500; border-radius: 8px; transition: background-color 0.2s ease; }
           .profile-menu-item:hover { background: var(--bg-tertiary); }
           .profile-menu-item.logout { color: var(--state-danger-primary); }

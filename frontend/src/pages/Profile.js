@@ -153,10 +153,10 @@ export default function Profile({ defaultTab = 'info' }) {
     }}>
       {/* Header */}
       <div style={{ marginBottom: 24 }}>
-        <h1 style={{ fontSize: 32, fontWeight: 700, margin: 0, color: '#1a1a1a' }}>
+        <h1 style={{ fontSize: 32, fontWeight: 700, margin: 0, color:'var(--text-primary)' }}>
           Mi Perfil
         </h1>
-        <p style={{ color: '#666', fontSize: 14, margin: '4px 0 0 0' }}>
+        <p style={{ color: 'var(--text-primary)', fontSize: 14, margin: '4px 0 0 0' }}>
           Gestiona tu información personal y preferencias
         </p>
       </div>

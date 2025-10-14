@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Routes, Route, useNavigate, Navigate, useLocation } from 'react-router-dom';
 import Login from './pages/Login';
 import Register from './pages/Register';
@@ -17,12 +17,26 @@ import { logout as doLogout, getUsuario } from './services/auth';
 export default function App(){
   const [authOpen, setAuthOpen] = useState(false);
   const [authMode, setAuthMode] = useState('login');
+  // Initialize theme from localStorage or default to 'light'
+  const [theme, setTheme] = useState(() => localStorage.getItem('theme') || 'light');
   const [usuario, setUsuario] = useState(getUsuario());
   const nav = useNavigate();
   const location = useLocation();
 
   const openAuth = (mode = 'login') => { setAuthMode(mode); setAuthOpen(true); };
   const closeAuth = () => setAuthOpen(false);
+
+  // Effect to apply theme class to body and save to localStorage
+  useEffect(() => {
+    document.body.setAttribute('data-theme', theme);
+    localStorage.setItem('theme', theme);
+  }, [theme]);
+
+  const toggleTheme = () => {
+    setTheme(prevTheme => (prevTheme === 'light' ? 'dark' : 'light'));
+  };
+
+
 
   const handleLogout = () => {
     // central logout handler: clear local user state and perform service logout
@@ -45,7 +59,7 @@ export default function App(){
       return;
     }
     setAuthOpen(false);
-    try { nav('/dashboard', { replace: true }); } catch (e) { /* ignore */ }
+    try { nav('/', { replace: true }); } catch (e) { /* ignore */ }
     // Refresh local user state after successful auth
     try { setUsuario(getUsuario()); } catch (e) { /* ignore */ }
   };
@@ -53,7 +67,7 @@ export default function App(){
   return (
     <>
   <div className="app-debug-banner">APP RENDER OK</div>
-  <Navbar user={usuario} onAuthClick={openAuth} onLogout={handleLogout} />
+  <Navbar user={usuario} onAuthClick={openAuth} onLogout={handleLogout} theme={theme} toggleTheme={toggleTheme} />
   <AuthModal open={authOpen} mode={authMode} onClose={closeAuth} onAuthSuccess={onAuthSuccess} openAuth={openAuth} />
 
       <Routes>
@@ -63,7 +77,13 @@ export default function App(){
   <Route path="/perfil" element={<div className="container"><PrivateRoute><Profile/></PrivateRoute></div>} />
   <Route path="/concentracion" element={<div className="container"><PrivateRoute><Concentracion/></PrivateRoute></div>} />
   <Route path="/config" element={<div className="container"><PrivateRoute><Profile defaultTab="settings"/></PrivateRoute></div>} />
-  <Route path="/" element={<div className="container container-full"><PublicRoute><HomePage user={usuario} onAuthClick={openAuth} /></PublicRoute></div>} />
+  <Route 
+    path="/" 
+    element={
+      usuario 
+        ? <Navigate to="/dashboard" replace /> 
+        : <div className="container container-full"><HomePage user={usuario} onAuthClick={openAuth} /></div>
+    } />
       </Routes>
       <Footer />
     </>

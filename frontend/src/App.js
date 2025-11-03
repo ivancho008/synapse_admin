@@ -4,6 +4,7 @@ import Login from './pages/Login';
 import Register from './pages/Register';
 import Dashboard from './pages/Dashboard';
 import HomePage from './pages/HomePage';
+import AdminPanel from './pages/AdminPanel';
 import Profile from './pages/Profile';
 import Concentracion from './pages/Concentracion';
 import PrivateRoute from './components/PrivateRoute'; 
@@ -77,6 +78,7 @@ export default function App(){
   <Route path="/perfil" element={<div className="container"><PrivateRoute><Profile/></PrivateRoute></div>} />
   <Route path="/concentracion" element={<div className="container"><PrivateRoute><Concentracion/></PrivateRoute></div>} />
   <Route path="/config" element={<div className="container"><PrivateRoute><Profile defaultTab="settings"/></PrivateRoute></div>} />
+  <Route path="/admin" element={<div className="container"><PrivateRoute><AdminPanel/></PrivateRoute></div>} />
   <Route 
     path="/" 
     element={

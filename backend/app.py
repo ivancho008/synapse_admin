@@ -27,7 +27,7 @@ def create_app():
     app.config.setdefault('SESSION_COOKIE_SECURE', False)
     # Allow Authorization header for JWT in CORS and enable credentials
     # Configure CORS so that Authorization header is allowed in preflight and exposed to the client
-    origins = ["http://localhost:3000", "http://127.0.0.1:3000"]
+    origins = ["http://localhost:3000", "http://127.0.0.1:3000", "http://localhost:3001", "http://127.0.0.1:3001"]
     CORS(app, resources={r"/*": {"origins": origins, "allow_headers": ["Content-Type", "Authorization"], "expose_headers": ["Authorization"]}}, supports_credentials=True)
     db.init_app(app)
     migrate.init_app(app, db, directory=os.path.abspath(os.path.join(os.path.dirname(__file__), 'migrations')), render_as_batch=False)
@@ -172,18 +172,13 @@ def create_app():
         except Exception:
             app.logger.exception('Error while logging oauth state')
 
-    # Global error handler to ensure JSON responses for server errors
-    @app.errorhandler(Exception)
-    def handle_uncaught_exception(error):
-        # Log full traceback on the server
-        app.logger.exception('Unhandled exception: %s', error)
-        # Return JSON instead of HTML to the client
-        response = jsonify({
-            'error': 'internal_server_error',
-            'message': str(error)
-        })
-        response.status_code = 500
-        return response
+    # Register centralized HTTP/Exception error handlers (returns JSON with
+    # status and status_class). See backend/errors.py for details.
+    try:
+        from .errors import register_error_handlers
+        register_error_handlers(app)
+    except Exception:
+        app.logger.exception('Failed to register centralized error handlers')
 
     @app.route("/")
     def index():

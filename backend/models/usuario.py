@@ -8,6 +8,10 @@ from flask_login import UserMixin
 def generate_uuid():
     return str(uuid.uuid4())
 
+# Roles de usuario
+ROL_ADMIN = 1
+ROL_CLIENTE = 2
+
 class Usuario(UserMixin, db.Model):
     __tablename__ = 'usuario'
     id_usuario = db.Column(db.String(36), primary_key=True, default=generate_uuid)

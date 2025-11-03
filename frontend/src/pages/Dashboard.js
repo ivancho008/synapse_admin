@@ -19,10 +19,17 @@ function colorForId(id) {
 }
 
 export default function Dashboard() {
-  const usuario = getUsuario(); 
-  const [tareas, setTareas] = useState([]); 
-  const [loading, setLoading] = useState(false); 
-  const [error, setError] = useState(''); 
+  const usuario = getUsuario();
+  const [tareas, setTareas] = useState([]);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
+
+  useEffect(() => {
+    // Redirigir a /admin si el usuario es administrador
+    if (usuario?.rol_id === 1) {
+      window.location.href = '/admin';
+    }
+  }, [usuario]);
   const [form, setForm] = useState({ 
     titulo: '', descripcion: '', fecha_vencimiento: '', 
     prioridad: 'baja', estado: 'Pendiente', comentario: '', sala_id: '' 

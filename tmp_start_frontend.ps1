@@ -1,0 +1,1 @@
+cd C:\Users\Administrator\CRUD_TAREAS2\\frontend; set PORT=3001; npm run start:windows
